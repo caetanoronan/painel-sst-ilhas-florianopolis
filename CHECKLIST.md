@@ -41,12 +41,14 @@
 
 ## GitHub e GitHub Pages
 
-- [ ] Inicializar Git dentro de `repositorio_sst_ilhas_florianopolis`.
-- [ ] Criar commit inicial.
-- [ ] Criar repositório remoto no GitHub.
-- [ ] Adicionar o remote local.
-- [ ] Fazer push para a branch principal.
-- [ ] Ativar GitHub Pages.
+- [x] Inicializar Git dentro de `repositorio_sst_ilhas_florianopolis`.
+- [x] Criar commit inicial.
+- [x] Criar repositório remoto no GitHub.
+- [x] Adicionar o remote local.
+- [x] Fazer push para a branch principal.
+- [x] Ativar GitHub Pages.
+- [x] URL pública principal configurada: `https://caetanoronan.github.io/painel-sst-ilhas-florianopolis/`.
+- [ ] Conferir publicação final do Pages após o build.
 - [ ] Conferir URL pública do `index.html`.
 - [ ] Conferir URL pública do dashboard completo.
 - [ ] Conferir URL pública do dashboard simples.
