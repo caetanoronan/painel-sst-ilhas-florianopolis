@@ -48,8 +48,8 @@
 - [x] Fazer push para a branch principal.
 - [x] Ativar GitHub Pages.
 - [x] URL pública principal configurada: `https://caetanoronan.github.io/painel-sst-ilhas-florianopolis/`.
-- [ ] Conferir publicação final do Pages após o build.
-- [ ] Conferir URL pública do `index.html`.
-- [ ] Conferir URL pública do dashboard completo.
-- [ ] Conferir URL pública do dashboard simples.
-- [ ] Conferir URL pública do mapa de calor.
+- [x] Conferir publicação final do Pages após o build.
+- [x] Conferir URL pública do `index.html`.
+- [x] Conferir URL pública do dashboard completo.
+- [x] Conferir URL pública do dashboard simples.
+- [x] Conferir URL pública do mapa de calor.
