@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SST das Ilhas de Florianópolis</title>
+  <style>
+    :root {
+      --bg: #f6f2ec;
+      --panel: #ffffff;
+      --ink: #10231f;
+      --muted: #56665f;
+      --border: #d8cec2;
+      --shadow: rgba(72, 58, 44, .12);
+      --teal: #2f8077;
+      --teal-dark: #1f5f58;
+      --metric-a: linear-gradient(135deg, #d8f3ef 0%, #edf8f6 100%);
+      --metric-b: linear-gradient(135deg, #d9e9fb 0%, #f0f6ff 100%);
+      --metric-c: linear-gradient(135deg, #d7f0fa 0%, #eefaff 100%);
+      --metric-d: linear-gradient(135deg, #dff3e3 0%, #f2fbf4 100%);
+      --metric-e: linear-gradient(135deg, #e7def7 0%, #f8f3ff 100%);
+      --hero-glass: rgba(255,255,255,.68);
+      --section-bg: rgba(242, 235, 140, .22);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #121817;
+      --panel: #1b2422;
+      --ink: #eef7f3;
+      --muted: #b6c6bf;
+      --border: #3d4d47;
+      --shadow: rgba(0, 0, 0, .34);
+      --teal: #84d8cc;
+      --teal-dark: #84d8cc;
+      --metric-a: linear-gradient(135deg, #1d3d3a 0%, #1b2c2a 100%);
+      --metric-b: linear-gradient(135deg, #20344d 0%, #1b2530 100%);
+      --metric-c: linear-gradient(135deg, #1c3b48 0%, #1a2a31 100%);
+      --metric-d: linear-gradient(135deg, #213c2a 0%, #1b2a20 100%);
+      --metric-e: linear-gradient(135deg, #302a49 0%, #252033 100%);
+      --hero-glass: rgba(27,36,34,.78);
+      --section-bg: rgba(242, 235, 140, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background:
+        linear-gradient(180deg, rgba(246, 242, 236, .08), var(--bg) 72%),
+        url("assets/marine-sst-cover.png") center top / 100% auto no-repeat,
+        var(--bg);
+      color: var(--ink);
+    }
+
+    body[data-theme="dark"] {
+      background:
+        linear-gradient(180deg, rgba(18, 24, 23, .36), var(--bg) 72%),
+        url("assets/marine-sst-cover.png") center top / 100% auto no-repeat,
+        var(--bg);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(115deg, rgba(255,255,255,.14) 0 2px, transparent 2px 38px),
+        linear-gradient(180deg, rgba(246,242,236,.08), rgba(246,242,236,.92) 74%, var(--bg));
+      z-index: -1;
+    }
+
+    body[data-theme="dark"]::before {
+      background:
+        repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 38px),
+        linear-gradient(180deg, rgba(18,24,23,.1), rgba(18,24,23,.9) 74%, var(--bg));
+    }
+
+    main {
+      width: min(1220px, calc(100vw - 36px));
+      margin: 0 auto;
+      padding: 26px 0 36px;
+    }
+
+    .hero {
+      min-height: 72vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(28px, 5vw, 58px) 0 26px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .badge,
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,.72);
+      border-radius: 999px;
+      background: var(--hero-glass);
+      color: var(--teal-dark);
+      font-size: 15px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+
+    .badge { margin-bottom: 18px; }
+
+    .theme-toggle {
+      cursor: pointer;
+      color: var(--ink);
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    h1 {
+      max-width: 980px;
+      margin: 0;
+      font-size: clamp(42px, 7vw, 86px);
+      line-height: .98;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .lead {
+      max-width: 850px;
+      margin: 22px 0 0;
+      color: var(--ink);
+      font-size: clamp(20px, 2.3vw, 28px);
+      line-height: 1.35;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 22px var(--shadow);
+    }
+
+    .button.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    body[data-theme="dark"] .button.primary { color: #10231f; }
+
+    .hero-note {
+      max-width: 780px;
+      margin-top: 28px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 8px;
+      background: var(--hero-glass);
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.45;
+      backdrop-filter: blur(8px);
+    }
+
+    section {
+      margin-top: 22px;
+      padding: 28px;
+      border: 1px solid rgba(166, 153, 73, .16);
+      border-radius: 12px;
+      background: var(--section-bg);
+      box-shadow: 0 10px 28px var(--shadow);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 3vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .section-lead {
+      max-width: 920px;
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 19px;
+      line-height: 1.48;
+    }
+
+    .product-grid,
+    .info-grid,
+    .steps,
+    .locations-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .product-grid { grid-template-columns: 1fr 1fr; }
+    .info-grid { grid-template-columns: repeat(4, 1fr); }
+    .steps { grid-template-columns: repeat(3, 1fr); }
+    .locations-grid { grid-template-columns: repeat(4, 1fr); }
+
+    .card,
+    .stat,
+    .location-card {
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px var(--shadow);
+    }
+
+    .card { min-height: 210px; }
+    .stat { min-height: 132px; }
+    .location-card { min-height: 116px; }
+
+    .card:nth-child(5n+1),
+    .stat:nth-child(5n+1),
+    .location-card:nth-child(5n+1) { background: var(--metric-a); }
+    .card:nth-child(5n+2),
+    .stat:nth-child(5n+2),
+    .location-card:nth-child(5n+2) { background: var(--metric-b); }
+    .card:nth-child(5n+3),
+    .stat:nth-child(5n+3),
+    .location-card:nth-child(5n+3) { background: var(--metric-c); }
+    .card:nth-child(5n+4),
+    .stat:nth-child(5n+4),
+    .location-card:nth-child(5n+4) { background: var(--metric-d); }
+    .card:nth-child(5n+5),
+    .stat:nth-child(5n+5),
+    .location-card:nth-child(5n+5) { background: var(--metric-e); }
+
+    .card h3,
+    .location-card strong {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.16;
+    }
+
+    .location-card strong {
+      display: block;
+      font-size: 19px;
+    }
+
+    .card p,
+    .card li,
+    .location-card span {
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.46;
+    }
+
+    .card p { margin: 0 0 16px; }
+    .card p:last-child { margin-bottom: 0; }
+    .card ul { margin: 0 0 18px; padding-left: 20px; }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .footer {
+      margin: 22px 0 0;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+      box-shadow: 0 10px 28px var(--shadow);
+    }
+
+    .footer p { margin: 0 0 10px; }
+    .footer p:last-child { margin-bottom: 0; }
+    .footer strong { color: var(--ink); }
+    .footer a { color: var(--teal-dark); font-weight: 700; }
+
+    @media (max-width: 900px) {
+      body { background-size: auto 62vh; }
+      main { width: min(100% - 28px, 1220px); padding-top: 14px; }
+      .hero { min-height: 70vh; }
+      .hero-top { display: block; }
+      .theme-toggle { margin-top: 18px; }
+      .product-grid,
+      .info-grid,
+      .steps,
+      .locations-grid { grid-template-columns: 1fr; }
+      section { padding: 22px; }
+      .button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="badge">UFSC | Pós-Graduação em Oceanografia</div>
+          <h1>SST das Ilhas de Florianópolis</h1>
+          <p class="lead">Repositório interativo com dados, estatística reprodutível, dashboard completo e mapa de calor para 7 ilhas costeiras de Florianópolis.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="dashboard/painel_sst_florianopolis_plotly.html">Abrir dashboard completo</a>
+            <a class="button" href="dashboard_sst_ilhas_1.html">Abrir dashboard simples</a>
+            <a class="button" href="webmap/webmap_sst_florianopolis.html">Abrir mapa de calor</a>
+            <a class="button" href="dados/sst_pontos_ilhas_otimizado.csv" download>Baixar CSV</a>
+            <a class="button" href="README.md">Ver metodologia</a>
+            <a class="button" href="CHECKLIST.md">Ver checklist</a>
+          </div>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" type="button">Modo escuro</button>
+      </div>
+      <p class="hero-note">Base MODIS-Aqua L3SMI com registros diários de 2002-07-03 a 2025-11-30. Valores -9999 foram tratados como ausência de dado antes das estatísticas.</p>
+    </header>
+
+    <section>
+      <h2>Produtos do repositório</h2>
+      <p class="section-lead">A página reúne o painel analítico, o dashboard simples, o mapa de calor e os arquivos de dados para consulta, reprodução e publicação posterior no GitHub Pages.</p>
+      <div class="product-grid">
+        <article class="card">
+          <h3>Dashboard completo</h3>
+          <p>Reúne introdução, metodologia, glossário, mapa, série mensal, tendência anual, sazonalidade, cobertura e comparação entre ilhas.</p>
+          <ul>
+            <li>Filtro por ilha.</li>
+            <li>Média móvel de 12 meses.</li>
+            <li>Regressão linear e tendência por década.</li>
+          </ul>
+          <a class="button primary" href="dashboard/painel_sst_florianopolis_plotly.html">Entrar no dashboard</a>
+        </article>
+        <article class="card">
+          <h3>Dashboard simples</h3>
+          <p>Versão compacta para consulta rápida, com abas de introdução, metodologia, glossário, mapa de calor, SST anual e sazonalidade.</p>
+          <ul>
+            <li>Ideal para abrir rápido em aula, reunião ou revisão.</li>
+            <li>Usa os mesmos dados atualizados das 7 ilhas.</li>
+            <li>Inclui mapa de calor no padrão visual do webmap.</li>
+          </ul>
+          <a class="button" href="dashboard_sst_ilhas_1.html">Abrir dashboard simples</a>
+        </article>
+        <article class="card">
+          <h3>Mapa de calor</h3>
+          <p>Mostra a intensidade espacial da SST média e mantém os pontos consultáveis com estatísticas de cada ilha.</p>
+          <ul>
+            <li>Camada de densidade térmica.</li>
+            <li>Marcadores com hover informativo.</li>
+            <li>Cartões com média, cobertura e tendência.</li>
+          </ul>
+          <a class="button" href="webmap/webmap_sst_florianopolis.html">Abrir mapa</a>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Resultados gerais</h2>
+      <p class="section-lead">A série apresenta cobertura válida moderada, sazonalidade bem marcada e tendência anual positiva no conjunto das ilhas.</p>
+      <div class="info-grid">
+        <div class="stat"><span>Período efetivo</span><strong>2002-2025</strong></div>
+        <div class="stat"><span>Ilhas analisadas</span><strong>7</strong></div>
+        <div class="stat"><span>Registros totais</span><strong>59.059</strong></div>
+        <div class="stat"><span>Valores válidos</span><strong>28.682</strong></div>
+        <div class="stat"><span>Cobertura válida</span><strong>48,56%</strong></div>
+        <div class="stat"><span>SST média geral</span><strong>21,67 °C</strong></div>
+        <div class="stat"><span>Tendência anual</span><strong>+0,43 °C/déc.</strong></div>
+        <div class="stat"><span>R² da tendência</span><strong>0,2445</strong></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Ilhas analisadas</h2>
+      <p class="section-lead">A Reserva Biológica do Arvoredo apresentou a maior SST média no conjunto analisado; Ilha do Coral apresentou a menor média.</p>
+      <div class="locations-grid">
+        <div class="location-card"><strong>Reserva Biológica do Arvoredo</strong><span>22,39 °C média; 4.134 registros válidos</span></div>
+        <div class="location-card"><strong>Ilha das Aranhas</strong><span>22,05 °C média; 4.096 registros válidos</span></div>
+        <div class="location-card"><strong>Ilha do Xavier</strong><span>21,70 °C média; 4.084 registros válidos</span></div>
+        <div class="location-card"><strong>Ilha do Campeche</strong><span>21,53 °C média; 4.034 registros válidos</span></div>
+        <div class="location-card"><strong>Ilha dos Moleques do Sul</strong><span>21,47 °C média; 4.171 registros válidos</span></div>
+        <div class="location-card"><strong>Ilha Três Irmãs (Irmã de Fora)</strong><span>21,33 °C média; 4.131 registros válidos</span></div>
+        <div class="location-card"><strong>Ilha do Coral</strong><span>21,23 °C média; 4.032 registros válidos</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Como a estatística foi executada</h2>
+      <div class="steps">
+        <article class="card">
+          <h3>1. Tratamento</h3>
+          <p>O CSV foi lido em Python, os nomes foram corrigidos e `sst = -9999` foi transformado em ausência de dado.</p>
+        </article>
+        <article class="card">
+          <h3>2. Agregação</h3>
+          <p>Foram calculadas médias mensais, médias anuais, climatologia mensal, mínimo, máximo e cobertura válida por ilha.</p>
+        </article>
+        <article class="card">
+          <h3>3. Tendência</h3>
+          <p>A tendência foi estimada com regressão linear simples e convertida para °C por década, com p-valor e R².</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Leitura oceanográfica inicial</h2>
+      <p class="section-lead">A média geral foi 21,67 °C. Fevereiro aparece como mês mais quente na climatologia, com 25,26 °C, enquanto julho aparece como mês mais frio, com 17,92 °C. A tendência anual geral foi positiva, estimada em +0,43 °C por década.</p>
+      <div class="product-grid">
+        <article class="card">
+          <h3>Gradiente espacial</h3>
+          <p>Arvoredo e Aranhas aparecem no topo das médias térmicas, enquanto Ilha do Coral e Três Irmãs aparecem com médias menores no conjunto analisado.</p>
+        </article>
+        <article class="card">
+          <h3>Cuidados de interpretação</h3>
+          <p>A série possui lacunas relevantes por cobertura de pixels, nuvens e disponibilidade do produto. Por isso, tendências devem ser lidas junto com cobertura, sazonalidade e contexto oceanográfico local.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p><strong>Autoria:</strong> Caetano Ronan - UFSC, Pós-Graduação em Oceanografia.</p>
+      <p><strong>Produto:</strong> repositório local com dados e produtos interativos de SST para ilhas costeiras de Florianópolis.</p>
+      <p><strong>Dados e ferramentas:</strong> Google Earth Engine; NASA OceanColor / MODIS-Aqua L3SMI, banda SST; Python, pandas, NumPy, SciPy e Plotly.</p>
+      <p><strong>Arquivos principais:</strong> <a href="dados/sst_pontos_ilhas_otimizado.csv">CSV</a>; <a href="scripts/gerar_dashboard_sst_ilhas_florianopolis_plotly.py">script Python</a>; <a href="README.md">README metodológico</a>.</p>
+      <p><strong>Referência de apoio:</strong> Chin, T. M., Vazquez-Cuervo, J., & Armstrong, E. M. (2017). <em>A multi-scale high-resolution analysis of global sea surface temperature</em>. <a href="https://doi.org/10.1016/j.rse.2017.07.029">https://doi.org/10.1016/j.rse.2017.07.029</a>.</p>
+    </footer>
+  </main>
+  <script>
+    const themeButton = document.getElementById('theme-toggle');
+    const storageKey = 'sst-ilhas-index-theme';
+
+    function applyTheme(theme) {
+      document.body.dataset.theme = theme;
+      themeButton.textContent = theme === 'dark' ? 'Modo claro' : 'Modo escuro';
+      localStorage.setItem(storageKey, theme);
+    }
+
+    themeButton.addEventListener('click', () => {
+      applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    applyTheme(localStorage.getItem(storageKey) || 'light');
+  </script>
+</body>
+</html>

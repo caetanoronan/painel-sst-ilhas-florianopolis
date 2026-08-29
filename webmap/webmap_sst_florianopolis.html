@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de calor SST - Ilhas de Florianópolis</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #f6f2ec;
+  --panel: #ffffff;
+  --ink: #10231f;
+  --muted: #56665f;
+  --border: #d8cec2;
+  --shadow: rgba(72, 58, 44, .12);
+  --teal: #2f8077;
+  --map-paper: #ffffff;
+  --metric-a: linear-gradient(135deg, #d8f3ef 0%, #edf8f6 100%);
+  --metric-b: linear-gradient(135deg, #d9e9fb 0%, #f0f6ff 100%);
+  --metric-c: linear-gradient(135deg, #d7f0fa 0%, #eefaff 100%);
+  --metric-d: linear-gradient(135deg, #dff3e3 0%, #f2fbf4 100%);
+}
+body[data-theme="dark"] {
+  --bg: #121817;
+  --panel: #1b2422;
+  --ink: #eef7f3;
+  --muted: #b6c6bf;
+  --border: #3d4d47;
+  --shadow: rgba(0, 0, 0, .34);
+  --teal: #84d8cc;
+  --map-paper: #1b2422;
+  --metric-a: linear-gradient(135deg, #1d3d3a 0%, #1b2c2a 100%);
+  --metric-b: linear-gradient(135deg, #20344d 0%, #1b2530 100%);
+  --metric-c: linear-gradient(135deg, #1c3b48 0%, #1a2a31 100%);
+  --metric-d: linear-gradient(135deg, #213c2a 0%, #1b2a20 100%);
+}
+body { margin: 0; font-family: Arial, sans-serif; color: var(--ink); background: var(--bg); }
+main { max-width: 1320px; margin: 0 auto; padding: 24px; }
+header { display: flex; justify-content: space-between; gap: 18px; align-items: end; margin-bottom: 16px; padding: 24px; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(135deg, #c8eee8 0%, #c7dcf5 58%, #e7d8f0 100%); box-shadow: 0 10px 28px var(--shadow); }
+body[data-theme="dark"] header { background: linear-gradient(135deg, #183a38 0%, #1b3552 58%, #2d2742 100%); }
+h1 { margin: 0; font-size: clamp(30px, 4vw, 50px); line-height: 1.06; letter-spacing: 0; }
+.sub { margin: 10px 0 0; color: var(--muted); font-size: 19px; line-height: 1.45; max-width: 900px; }
+.actions { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.control { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 17px; }
+.theme-toggle { border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 999px; cursor: pointer; font-weight: 700; padding: 13px 18px; white-space: nowrap; font-size: 17px; }
+select { border: 0; outline: none; background: transparent; color: var(--ink); font-weight: 700; max-width: 260px; }
+option { color: #10231f; background: #ffffff; }
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+.metric { min-height: 132px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 22px var(--shadow); }
+.metric:nth-child(1) { background: var(--metric-a); }
+.metric:nth-child(2) { background: var(--metric-b); }
+.metric:nth-child(3) { background: var(--metric-c); }
+.metric:nth-child(4) { background: var(--metric-d); }
+.metric span { display: block; color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+.metric strong { display: block; font-size: 28px; line-height: 1.1; }
+.metric small { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 10px; }
+.map-card { padding: 16px; border: 1px solid rgba(166, 153, 73, .16); border-radius: 12px; background: rgba(242, 235, 140, .22); box-shadow: 0 10px 28px var(--shadow); }
+#map { width: 100%; min-height: 720px; }
+.footer { margin-top: 16px; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--muted); font-size: 14px; line-height: 1.5; }
+.footer p { margin: 0 0 8px; }
+.footer strong { color: var(--ink); }
+.footer a { color: var(--teal); font-weight: 700; }
+@media (max-width: 860px) {
+  main { padding: 16px; }
+  header { flex-direction: column; align-items: stretch; }
+  .actions { justify-content: stretch; }
+  .theme-toggle, .control { width: 100%; justify-content: center; }
+  .summary { grid-template-columns: 1fr; }
+  #map { min-height: 620px; }
+}
+@media print {
+  .map-card, .metric, header, .footer { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Mapa de calor da Temperatura da Superfície do Mar (SST)</h1>
+      <p class="sub">Consulta espacial das 7 ilhas costeiras de Florianópolis. A intensidade representa a SST média por local, o ponto selecionado fica destacado e o zoom é limitado à área de interesse.</p>
+    </div>
+    <div class="actions">
+      <label class="control">Local <select id="local-select"></select></label>
+      <button class="theme-toggle" id="theme-toggle" type="button">Modo escuro</button>
+    </div>
+  </header>
+  <section class="summary">
+    <div class="metric"><span>Local selecionado</span><strong id="card-local">-</strong><small id="card-coords">Coordenadas do ponto.</small></div>
+    <div class="metric"><span>SST média</span><strong id="card-mean">-</strong><small id="card-range">Mínimo e máximo observados.</small></div>
+    <div class="metric"><span>Cobertura válida</span><strong id="card-coverage">-</strong><small id="card-valid">Registros válidos no local.</small></div>
+    <div class="metric"><span>Tendência diária</span><strong id="card-trend">-</strong><small>Estimativa exploratória em °C por década.</small></div>
+  </section>
+  <section class="map-card">
+    <div id="map"></div>
+  </section>
+  <footer class="footer">
+    <p><strong>Autoria:</strong> Caetano Ronan - UFSC, Pós-Graduação em Oceanografia.</p>
+    <p><strong>Dados e ferramentas:</strong> Google Earth Engine; NASA OceanColor / MODIS-Aqua L3SMI, banda SST; série consolidada para 7 ilhas costeiras de Florianópolis.</p>
+    <p><strong>Referência de apoio:</strong> Chin, T. M., Vazquez-Cuervo, J., & Armstrong, E. M. (2017). A multi-scale high-resolution analysis of global sea surface temperature. <em>Remote Sensing of Environment</em>. <a href="https://doi.org/10.1016/j.rse.2017.07.029">https://doi.org/10.1016/j.rse.2017.07.029</a>.</p>
+  </footer>
+</main>
+<script>
+const DATA = {"meta": {"periodo": "2002-2025", "locais": 7, "registros": 59059, "validos": 28682, "cobertura_pct": 48.56, "default_local": "Ilha dos Moleques do Sul"}, "local_summary": [{"local": "Ilha Três Irmãs (Irmã de Fora)", "lat": -27.846138, "lon": -48.506116, "sst_media": 21.33, "sst_min": 12.84, "sst_max": 29.15, "validos": 4131, "total": 8437, "cobertura_pct": 48.96, "tendencia_diaria_decada": 0.241}, {"local": "Ilha das Aranhas", "lat": -27.481945, "lon": -48.3602, "sst_media": 22.05, "sst_min": 13.53, "sst_max": 29.21, "validos": 4096, "total": 8437, "cobertura_pct": 48.55, "tendencia_diaria_decada": 0.233}, {"local": "Ilha do Campeche", "lat": -27.689537, "lon": -48.464781, "sst_media": 21.53, "sst_min": 13.1, "sst_max": 32.68, "validos": 4034, "total": 8437, "cobertura_pct": 47.81, "tendencia_diaria_decada": 0.25}, {"local": "Ilha do Coral", "lat": -27.942707, "lon": -48.53818, "sst_media": 21.23, "sst_min": 12.64, "sst_max": 29.22, "validos": 4032, "total": 8437, "cobertura_pct": 47.79, "tendencia_diaria_decada": 0.221}, {"local": "Ilha do Xavier", "lat": -27.607156, "lon": -48.387684, "sst_media": 21.7, "sst_min": 12.75, "sst_max": 28.87, "validos": 4084, "total": 8437, "cobertura_pct": 48.41, "tendencia_diaria_decada": 0.205}, {"local": "Ilha dos Moleques do Sul", "lat": -27.839051, "lon": -48.428131, "sst_media": 21.47, "sst_min": 12.4, "sst_max": 29.46, "validos": 4171, "total": 8437, "cobertura_pct": 49.44, "tendencia_diaria_decada": 0.201}, {"local": "Reserva Biológica do Arvoredo", "lat": -27.271903, "lon": -48.37459, "sst_media": 22.39, "sst_min": 13.34, "sst_max": 30.48, "validos": 4134, "total": 8437, "cobertura_pct": 49.0, "tendencia_diaria_decada": 0.215}]};
+const MAP_SST_SCALE = [[0, '#1f5fbf'], [.45, '#00856f'], [.75, '#e59b21'], [1, '#c92832']];
+let selected = DATA.meta.default_local;
+let theme = localStorage.getItem('sst-webmap-theme') || 'light';
+const MAP_MIN_ZOOM = 8.2;
+const MAP_MAX_ZOOM = 13.2;
+const CONFIG = { responsive: true, scrollZoom: true, displayModeBar: true, displaylogo: false, toImageButtonOptions: { format: 'png', filename: 'webmap_sst_florianopolis', height: 900, width: 1400, scale: 2 } };
+
+function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function fmt(value, digits = 2) { return Number(value).toFixed(digits).replace('.', ','); }
+function signed(value, digits = 2) { return `${Number(value) >= 0 ? '+' : ''}${fmt(value, digits)}`; }
+function activePoint() { return DATA.local_summary.find(item => item.local === selected); }
+function clampMapZoom(plot, zoom) {
+  if (!Number.isFinite(zoom)) return false;
+  const clamped = Math.min(MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zoom));
+  if (Math.abs(clamped - zoom) < .001) return false;
+  Plotly.relayout(plot, { 'mapbox.zoom': clamped });
+  return true;
+}
+function applyTheme(nextTheme) {
+  theme = nextTheme;
+  document.body.dataset.theme = theme;
+  document.getElementById('theme-toggle').textContent = theme === 'dark' ? 'Modo claro' : 'Modo escuro';
+  localStorage.setItem('sst-webmap-theme', theme);
+  drawMap();
+}
+
+function fillSelect() {
+  const select = document.getElementById('local-select');
+  select.innerHTML = DATA.local_summary.map(item => `<option value="${item.local}">${item.local}</option>`).join('');
+  select.value = selected;
+  select.addEventListener('change', event => {
+    selected = event.target.value;
+    render();
+  });
+}
+
+function updateCards() {
+  const point = activePoint();
+  document.getElementById('card-local').textContent = point.local;
+  document.getElementById('card-coords').textContent = `${fmt(Math.abs(point.lat), 3)}°S; ${fmt(Math.abs(point.lon), 3)}°O`;
+  document.getElementById('card-mean').textContent = `${fmt(point.sst_media, 2)} °C`;
+  document.getElementById('card-range').textContent = `Mín-máx: ${fmt(point.sst_min, 1)} a ${fmt(point.sst_max, 1)} °C`;
+  document.getElementById('card-coverage').textContent = `${fmt(point.cobertura_pct, 1)}%`;
+  document.getElementById('card-valid').textContent = `${point.validos.toLocaleString('pt-BR')} de ${point.total.toLocaleString('pt-BR')} registros`;
+  document.getElementById('card-trend').textContent = `${signed(point.tendencia_diaria_decada, 2)} °C/déc.`;
+}
+
+function drawMap() {
+  const points = DATA.local_summary;
+  Plotly.react('map', [{
+    type: 'densitymapbox',
+    lat: points.map(d => d.lat),
+    lon: points.map(d => d.lon),
+    z: points.map(d => d.sst_media),
+    radius: 42,
+    colorscale: MAP_SST_SCALE,
+    opacity: .62,
+    showscale: false,
+    hoverinfo: 'skip'
+  }, {
+    type: 'scattermapbox',
+    mode: 'markers+text',
+    lat: points.map(d => d.lat),
+    lon: points.map(d => d.lon),
+    text: points.map(d => d.local),
+    textposition: 'top right',
+    marker: {
+      size: points.map(d => d.local === selected ? 38 : 28),
+      color: points.map(d => d.sst_media),
+      colorscale: MAP_SST_SCALE,
+      cmin: Math.min(...points.map(d => d.sst_media)),
+      cmax: Math.max(...points.map(d => d.sst_media)),
+      opacity: points.map(d => d.local === selected ? 1 : .9),
+      line: { color: points.map(d => d.local === selected ? '#000000' : '#10231f'), width: points.map(d => d.local === selected ? 5 : 3) },
+      colorbar: { title: { text: '<b>SST média</b><br>(°C)', side: 'right', font: { size: 18 } }, thickness: 28, tickfont: { size: 15 } }
+    },
+    customdata: points.map(d => [d.sst_min, d.sst_max, d.validos, d.total, d.cobertura_pct, d.tendencia_diaria_decada]),
+    hovertemplate: '<b>%{text}</b><br>SST média: %{marker.color:.2f} °C<br>Mín-máx: %{customdata[0]:.2f} a %{customdata[1]:.2f} °C<br>Válidos: %{customdata[2]} / %{customdata[3]}<br>Cobertura: %{customdata[4]:.1f}%<br>Tendência diária: %{customdata[5]:+.2f} °C/déc.<extra></extra>'
+  }], {
+    title: { text: 'Mapa de calor da SST média - Ilhas de Florianópolis', x: 0, font: { size: 24 } },
+    mapbox: { style: theme === 'dark' ? 'carto-darkmatter' : 'open-street-map', center: { lat: -27.59, lon: -48.50 }, zoom: 8.65 },
+    margin: { l: 10, r: 10, t: 62, b: 10 },
+    paper_bgcolor: cssVar('--map-paper'),
+    font: { family: 'Arial, sans-serif', color: cssVar('--ink') },
+    annotations: [
+      { x: .02, y: .04, xref: 'paper', yref: 'paper', text: 'Fonte: Google Earth Engine; NASA OceanColor / MODIS-Aqua L3SMI', showarrow: false, bgcolor: 'rgba(255,255,255,.86)', bordercolor: '#d8cec2', borderwidth: 1, align: 'left', font: { size: 13 } },
+      { x: .05, y: .92, xref: 'paper', yref: 'paper', text: '<b>N</b><br>↑', showarrow: false, bgcolor: 'rgba(255,255,255,.86)', bordercolor: '#d8cec2', borderwidth: 1, font: { size: 18 } }
+    ]
+  }, CONFIG).then(() => {
+    const plot = document.getElementById('map');
+    if (!plot.dataset.zoomListener) {
+      plot.on('plotly_relayout', event => {
+        if (event['mapbox.zoom'] !== undefined) clampMapZoom(plot, event['mapbox.zoom']);
+      });
+      plot.dataset.zoomListener = 'true';
+    }
+  });
+}
+
+function render() {
+  updateCards();
+  drawMap();
+}
+
+fillSelect();
+document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
+applyTheme(theme);
+render();
+</script>
+</body>
+</html>

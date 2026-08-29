@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard simples de SST - Ilhas de Florianópolis</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --bg: #f6f2ec;
+  --panel: #ffffff;
+  --ink: #10231f;
+  --muted: #56665f;
+  --grid: #ded8cf;
+  --border: #d8cec2;
+  --control: #fbf8f2;
+  --shadow: rgba(72, 58, 44, .10);
+  --teal: #2f8077;
+  --hero-bg: linear-gradient(135deg, #c8eee8 0%, #c7dcf5 55%, #e7d8f0 100%);
+  --metric-a: linear-gradient(135deg, #d8f3ef 0%, #edf8f6 100%);
+  --metric-b: linear-gradient(135deg, #d9e9fb 0%, #f0f6ff 100%);
+  --metric-c: linear-gradient(135deg, #d7f0fa 0%, #eefaff 100%);
+  --metric-d: linear-gradient(135deg, #dff3e3 0%, #f2fbf4 100%);
+  --metric-e: linear-gradient(135deg, #e7def7 0%, #f8f3ff 100%);
+}
+body[data-theme="dark"] {
+  --bg: #121817;
+  --panel: #1b2422;
+  --ink: #eef7f3;
+  --muted: #b6c6bf;
+  --grid: #34423d;
+  --border: #3d4d47;
+  --control: #22302c;
+  --shadow: rgba(0, 0, 0, .34);
+  --teal: #84d8cc;
+  --hero-bg: linear-gradient(135deg, #183a38 0%, #1b3552 58%, #2d2742 100%);
+  --metric-a: linear-gradient(135deg, #1d3d3a 0%, #1b2c2a 100%);
+  --metric-b: linear-gradient(135deg, #20344d 0%, #1b2530 100%);
+  --metric-c: linear-gradient(135deg, #1c3b48 0%, #1a2a31 100%);
+  --metric-d: linear-gradient(135deg, #213c2a 0%, #1b2a20 100%);
+  --metric-e: linear-gradient(135deg, #302a49 0%, #252033 100%);
+}
+body { margin: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--ink); }
+main { max-width: 1460px; margin: 0 auto; padding: 30px; }
+header { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 18px; background: var(--hero-bg); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: 0 10px 28px var(--shadow); }
+h1 { margin: 0; font-size: clamp(32px, 4vw, 56px); line-height: 1.05; letter-spacing: 0; }
+.lead { margin: 12px 0 0; color: var(--muted); font-size: 20px; line-height: 1.45; max-width: 980px; }
+.header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+button, select, .link-button { font: inherit; border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 999px; cursor: pointer; font-weight: 700; padding: 13px 18px; text-decoration: none; }
+.metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 16px; }
+.metric { min-height: 148px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px var(--shadow); }
+.metric:nth-child(5n+1) { background: var(--metric-a); }
+.metric:nth-child(5n+2) { background: var(--metric-b); }
+.metric:nth-child(5n+3) { background: var(--metric-c); }
+.metric:nth-child(5n+4) { background: var(--metric-d); }
+.metric:nth-child(5n+5) { background: var(--metric-e); }
+.metric span { display: block; color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+.metric strong { display: block; font-size: 27px; line-height: 1.12; }
+.metric small { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 10px; }
+.tabs { display: grid; gap: 12px; }
+.tab-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.tab-button { min-height: 46px; padding: 10px 12px; font-size: 15px; }
+.tab-button.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+body[data-theme="dark"] .tab-button.active { color: #10231f; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px var(--shadow); overflow: hidden; }
+.panel-head { margin: 20px 22px 0; padding: 18px; background: rgba(242, 235, 140, .28); border: 1px solid rgba(166, 153, 73, .18); border-radius: 10px; }
+.panel-title { margin: 0; font-size: 31px; line-height: 1.12; letter-spacing: 0; }
+.panel-note { margin: 9px 0 0; color: var(--muted); line-height: 1.45; font-size: 18px; }
+.plot-wrap { margin: 18px 22px 22px; padding: 16px; background: rgba(242, 235, 140, .22); border: 1px solid rgba(166, 153, 73, .16); border-radius: 10px; }
+.info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.info-card { padding: 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--muted); box-shadow: 0 8px 22px var(--shadow); }
+.info-card:nth-child(5n+1) { background: var(--metric-a); }
+.info-card:nth-child(5n+2) { background: var(--metric-b); }
+.info-card:nth-child(5n+3) { background: var(--metric-c); }
+.info-card:nth-child(5n+4) { background: var(--metric-d); }
+.info-card h2, .info-card h3 { margin: 0 0 10px; color: var(--ink); line-height: 1.18; }
+.info-card p, .info-card li { font-size: 16px; line-height: 1.48; }
+.info-card ul { margin: 0; padding-left: 20px; }
+.wide { grid-column: 1 / -1; }
+.formula-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.formula { padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--control); }
+.formula strong { display: block; margin-bottom: 8px; color: var(--ink); }
+.formula code { color: var(--ink); white-space: normal; }
+#map { width: 100%; min-height: 640px; border-radius: 10px; }
+.chart { width: 100%; min-height: 620px; }
+.map-shell { position: relative; }
+.map-credit { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--control); color: var(--muted); font-size: 13px; }
+.heat-legend { position: absolute; right: 14px; bottom: 28px; z-index: 500; width: 210px; padding: 10px; border-radius: 8px; background: rgba(255,255,255,.92); color: #10231f; border: 1px solid rgba(16, 35, 31, .16); font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+.heat-bar { height: 12px; margin: 8px 0; border-radius: 999px; background: linear-gradient(90deg, #1f5fbf, #00856f, #e59b21, #c92832); }
+.heat-labels { display: flex; justify-content: space-between; font-weight: 700; }
+.footnote, .footer { margin-top: 18px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.footer { padding: 20px; background: var(--control); border: 1px solid var(--border); border-radius: 12px; }
+a { color: var(--teal); font-weight: 700; }
+@media (max-width: 980px) {
+  main { padding: 16px; }
+  header { flex-direction: column; align-items: stretch; }
+  .header-actions, button, select, .link-button { width: 100%; }
+  .metrics, .info-grid, .formula-grid, .tab-list { grid-template-columns: 1fr; }
+  #map, .chart { min-height: 520px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Dashboard simples de SST das Ilhas</h1>
+      <p class="lead">Versão compacta para consulta rápida das séries anuais, sazonalidade e mapa de calor das 7 ilhas costeiras de Florianópolis.</p>
+    </div>
+    <div class="header-actions">
+      <select id="island-select" aria-label="Selecionar ilha"><option value="Ilha Três Irmãs (Irmã de Fora)">Ilha Três Irmãs (Irmã de Fora)</option>
+<option value="Ilha das Aranhas">Ilha das Aranhas</option>
+<option value="Ilha do Campeche">Ilha do Campeche</option>
+<option value="Ilha do Coral">Ilha do Coral</option>
+<option value="Ilha do Xavier">Ilha do Xavier</option>
+<option value="Ilha dos Moleques do Sul">Ilha dos Moleques do Sul</option>
+<option value="Reserva Biológica do Arvoredo">Reserva Biológica do Arvoredo</option></select>
+      <a class="link-button" href="dashboard/painel_sst_florianopolis_plotly.html">Dashboard completo</a>
+      <a class="link-button" href="webmap/webmap_sst_florianopolis.html">Mapa completo</a>
+      <button id="theme-toggle" type="button">Modo escuro</button>
+    </div>
+  </header>
+
+  <section class="metrics" id="metrics"></section>
+
+  <section class="tabs" aria-label="Visualizações ambientais">
+    <div class="tab-list" role="tablist">
+      <button class="tab-button active" type="button" role="tab" aria-selected="true" data-tab="intro">Introdução</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" data-tab="metodologia">Metodologia</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" data-tab="glossario">Glossário</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" data-tab="webmap">Mapa de calor</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" data-tab="anual">SST anual</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" data-tab="sazonal">Sazonalidade</button>
+    </div>
+
+    <div id="intro" class="tab-panel active" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Introdução</h2>
+          <p class="panel-note">Leitura rápida da série MODIS-Aqua L3SMI para ilhas costeiras de Florianópolis, com foco em diferenças espaciais, sazonalidade e tendência térmica.</p>
+        </div>
+        <div class="plot-wrap">
+          <div class="info-grid">
+            <article class="info-card"><h2>Base de trabalho</h2><p>O painel usa `dados/sst_pontos_ilhas_otimizado.csv`, com 59.059 registros totais e 28.682 valores válidos de SST entre 2002-07-03 e 2025-11-30.</p></article>
+            <article class="info-card"><h3>Resultado geral</h3><p>A SST média geral foi 21.67 °C, com tendência anual de +0.43 °C por década, p = 0.01404 e R² = 0.2445.</p></article>
+            <article class="info-card"><h3>Ciclo sazonal</h3><p>O mês mais quente da climatologia foi Fev, com 25.26 °C. O mês mais frio foi Jul, com 17.92 °C.</p></article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="metodologia" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Metodologia</h2>
+          <p class="panel-note">Os cálculos deste dashboard são derivados diretamente do CSV consolidado e seguem o mesmo procedimento documentado no README.</p>
+        </div>
+        <div class="plot-wrap">
+          <div class="info-grid">
+            <article class="info-card wide">
+              <h2>Passo a passo</h2>
+              <p>Primeiro, `sst = -9999` é tratado como ausência de dado. Depois, os registros válidos são agrupados por ilha, ano e mês. Por fim, aplica-se regressão linear simples para estimar a tendência anual por década.</p>
+              <div class="formula-grid">
+                <div class="formula"><strong>Cobertura</strong><code>Cobertura (%) = (N_validos / N_total) * 100</code></div>
+                <div class="formula"><strong>Média</strong><code>SST_media = soma(SST_i) / n</code></div>
+                <div class="formula"><strong>Climatologia mensal</strong><code>SST_clim(m) = media(SST no mês m em todos os anos)</code></div>
+                <div class="formula"><strong>Tendência anual</strong><code>SST = a + b * ano; tendência = b * 10</code></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="glossario" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Glossário</h2>
+          <p class="panel-note">Termos essenciais para leitura física e ecológica do painel.</p>
+        </div>
+        <div class="plot-wrap">
+          <div class="info-grid">
+            <article class="info-card"><h3>SST</h3><p>Temperatura da Superfície do Mar, estimada para a camada superficial oceânica e expressa em °C.</p></article>
+            <article class="info-card"><h3>Cobertura válida</h3><p>Percentual de registros com temperatura disponível após remoção dos valores sentinela `-9999`.</p></article>
+            <article class="info-card"><h3>Tendência</h3><p>Inclinação da regressão linear ao longo do tempo, convertida para °C por década para facilitar a interpretação.</p></article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="webmap" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Mapa de calor das ilhas</h2>
+          <p class="panel-note">A camada térmica usa a SST média por ilha. O ponto selecionado no filtro ganha destaque e centralização.</p>
+        </div>
+        <div class="plot-wrap">
+          <div class="map-shell">
+            <div id="map"></div>
+            <div class="heat-legend"><span>SST média</span><div class="heat-bar"></div><div class="heat-labels"><span>menor</span><span>maior</span></div></div>
+            <div class="map-credit">Fonte: Google Earth Engine; NASA OceanColor / MODIS-Aqua L3SMI. Base: sst_pontos_ilhas_otimizado.csv.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="anual" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">SST média anual</h2>
+          <p class="panel-note">A linha mostra a média anual da ilha selecionada; a linha tracejada mostra a tendência linear estimada.</p>
+        </div>
+        <div class="plot-wrap"><div id="annualChart" class="chart"></div></div>
+      </div>
+    </div>
+
+    <div id="sazonal" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Climatologia sazonal</h2>
+          <p class="panel-note">Média histórica por mês, útil para observar o ciclo anual de aquecimento e resfriamento.</p>
+        </div>
+        <div class="plot-wrap"><div id="seasonalChart" class="chart"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="footnote">Checklist técnico: base atualizada, nomes corrigidos, abas conferidas, mapa de calor aplicado, links para produtos completos e metodologia adicionados.</p>
+  <footer class="footer"><strong>Autoria:</strong> Caetano Ronan - UFSC, Pós-Graduação em Oceanografia. Produto estático com HTML, CSS, Leaflet, Leaflet.heat, Plotly e Python.</footer>
+</main>
+
+<script>
+const DATA = {"meta": {"periodo_inicio": "2002-07-03", "periodo_fim": "2025-11-30", "periodo": "2002-2025", "locais": 7, "registros": 59059, "validos": 28682, "ausentes": 30377, "cobertura": 48.56, "media": 21.67, "tendencia_anual": 0.43, "p_anual": 0.01404, "r2_anual": 0.2445, "mes_frio": "Jul", "sst_mes_frio": 17.92, "mes_quente": "Fev", "sst_mes_quente": 25.26, "default": "Ilha dos Moleques do Sul"}, "summary": [{"local": "Ilha Três Irmãs (Irmã de Fora)", "lat": -27.846138, "lon": -48.506116, "total": 8437, "validos": 4131, "ausentes": 4306, "cobertura": 48.96, "media": 21.33, "min": 12.84, "max": 29.15, "tendencia": 0.439, "p": 0.01628, "r2": 0.2353}, {"local": "Ilha das Aranhas", "lat": -27.481945, "lon": -48.3602, "total": 8437, "validos": 4096, "ausentes": 4341, "cobertura": 48.55, "media": 22.05, "min": 13.53, "max": 29.21, "tendencia": 0.425, "p": 0.01403, "r2": 0.2445}, {"local": "Ilha do Campeche", "lat": -27.689537, "lon": -48.464781, "total": 8437, "validos": 4034, "ausentes": 4403, "cobertura": 47.81, "media": 21.53, "min": 13.1, "max": 32.68, "tendencia": 0.455, "p": 0.00826, "r2": 0.2769}, {"local": "Ilha do Coral", "lat": -27.942707, "lon": -48.53818, "total": 8437, "validos": 4032, "ausentes": 4405, "cobertura": 47.79, "media": 21.23, "min": 12.64, "max": 29.22, "tendencia": 0.421, "p": 0.02241, "r2": 0.2152}, {"local": "Ilha do Xavier", "lat": -27.607156, "lon": -48.387684, "total": 8437, "validos": 4084, "ausentes": 4353, "cobertura": 48.41, "media": 21.7, "min": 12.75, "max": 28.87, "tendencia": 0.402, "p": 0.01708, "r2": 0.2323}, {"local": "Ilha dos Moleques do Sul", "lat": -27.839051, "lon": -48.428131, "total": 8437, "validos": 4171, "ausentes": 4266, "cobertura": 49.44, "media": 21.47, "min": 12.4, "max": 29.46, "tendencia": 0.402, "p": 0.02326, "r2": 0.2128}, {"local": "Reserva Biológica do Arvoredo", "lat": -27.271903, "lon": -48.37459, "total": 8437, "validos": 4134, "ausentes": 4303, "cobertura": 49.0, "media": 22.39, "min": 13.34, "max": 30.48, "tendencia": 0.434, "p": 0.01681, "r2": 0.2333}], "per_island": {"Ilha Três Irmãs (Irmã de Fora)": {"stats": {"lat": -27.846138, "lon": -48.506116, "total": 8437, "validos": 4131, "ausentes": 4306, "cobertura": 48.96, "media": 21.33, "min": 12.84, "max": 29.15, "tendencia": 0.439, "p": 0.01628, "r2": 0.2353}, "annual": [{"year": 2002, "sst": 19.2996, "n": 75}, {"year": 2003, "sst": 21.5009, "n": 185}, {"year": 2004, "sst": 21.0272, "n": 186}, {"year": 2005, "sst": 21.3687, "n": 186}, {"year": 2006, "sst": 21.3935, "n": 190}, {"year": 2007, "sst": 21.0184, "n": 188}, {"year": 2008, "sst": 20.946, "n": 192}, {"year": 2009, "sst": 21.4406, "n": 172}, {"year": 2010, "sst": 21.156, "n": 174}, {"year": 2011, "sst": 20.5657, "n": 166}, {"year": 2012, "sst": 20.9565, "n": 189}, {"year": 2013, "sst": 20.9205, "n": 176}, {"year": 2014, "sst": 21.351, "n": 181}, {"year": 2015, "sst": 22.1488, "n": 146}, {"year": 2016, "sst": 20.9184, "n": 179}, {"year": 2017, "sst": 21.7134, "n": 177}, {"year": 2018, "sst": 21.6514, "n": 177}, {"year": 2019, "sst": 21.9747, "n": 167}, {"year": 2020, "sst": 21.511, "n": 207}, {"year": 2021, "sst": 22.5878, "n": 132}, {"year": 2022, "sst": 21.1105, "n": 173}, {"year": 2023, "sst": 22.2015, "n": 187}, {"year": 2024, "sst": 21.0752, "n": 165}, {"year": 2025, "sst": 21.2421, "n": 161}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 24.4897, "n": 331}, {"month": 2, "mes": "Fev", "sst": 24.6742, "n": 329}, {"month": 3, "mes": "Mar", "sst": 24.5379, "n": 386}, {"month": 4, "mes": "Abr", "sst": 23.4743, "n": 383}, {"month": 5, "mes": "Mai", "sst": 21.4356, "n": 361}, {"month": 6, "mes": "Jun", "sst": 19.2511, "n": 347}, {"month": 7, "mes": "Jul", "sst": 17.784, "n": 384}, {"month": 8, "mes": "Ago", "sst": 17.8415, "n": 394}, {"month": 9, "mes": "Set", "sst": 18.3918, "n": 318}, {"month": 10, "mes": "Out", "sst": 19.9204, "n": 269}, {"month": 11, "mes": "Nov", "sst": 21.3696, "n": 306}, {"month": 12, "mes": "Dez", "sst": 22.874, "n": 323}]}, "Ilha das Aranhas": {"stats": {"lat": -27.481945, "lon": -48.3602, "total": 8437, "validos": 4096, "ausentes": 4341, "cobertura": 48.55, "media": 22.05, "min": 13.53, "max": 29.21, "tendencia": 0.425, "p": 0.01403, "r2": 0.2445}, "annual": [{"year": 2002, "sst": 20.2222, "n": 72}, {"year": 2003, "sst": 22.1372, "n": 179}, {"year": 2004, "sst": 21.6733, "n": 190}, {"year": 2005, "sst": 22.2532, "n": 183}, {"year": 2006, "sst": 22.15, "n": 182}, {"year": 2007, "sst": 21.7817, "n": 185}, {"year": 2008, "sst": 21.7975, "n": 185}, {"year": 2009, "sst": 22.0652, "n": 159}, {"year": 2010, "sst": 21.6599, "n": 171}, {"year": 2011, "sst": 21.3513, "n": 175}, {"year": 2012, "sst": 21.8139, "n": 186}, {"year": 2013, "sst": 21.3769, "n": 173}, {"year": 2014, "sst": 22.2971, "n": 185}, {"year": 2015, "sst": 22.5884, "n": 150}, {"year": 2016, "sst": 21.5514, "n": 173}, {"year": 2017, "sst": 22.4621, "n": 185}, {"year": 2018, "sst": 22.3185, "n": 183}, {"year": 2019, "sst": 22.6312, "n": 162}, {"year": 2020, "sst": 22.3242, "n": 203}, {"year": 2021, "sst": 23.3161, "n": 119}, {"year": 2022, "sst": 21.8402, "n": 170}, {"year": 2023, "sst": 22.8695, "n": 187}, {"year": 2024, "sst": 22.187, "n": 173}, {"year": 2025, "sst": 21.7477, "n": 166}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 25.7018, "n": 323}, {"month": 2, "mes": "Fev", "sst": 25.8574, "n": 349}, {"month": 3, "mes": "Mar", "sst": 25.2737, "n": 380}, {"month": 4, "mes": "Abr", "sst": 23.9887, "n": 370}, {"month": 5, "mes": "Mai", "sst": 21.748, "n": 360}, {"month": 6, "mes": "Jun", "sst": 19.5654, "n": 337}, {"month": 7, "mes": "Jul", "sst": 18.0663, "n": 374}, {"month": 8, "mes": "Ago", "sst": 18.1734, "n": 381}, {"month": 9, "mes": "Set", "sst": 18.9525, "n": 317}, {"month": 10, "mes": "Out", "sst": 20.5825, "n": 268}, {"month": 11, "mes": "Nov", "sst": 22.4201, "n": 304}, {"month": 12, "mes": "Dez", "sst": 24.1722, "n": 333}]}, "Ilha do Campeche": {"stats": {"lat": -27.689537, "lon": -48.464781, "total": 8437, "validos": 4034, "ausentes": 4403, "cobertura": 47.81, "media": 21.53, "min": 13.1, "max": 32.68, "tendencia": 0.455, "p": 0.00826, "r2": 0.2769}, "annual": [{"year": 2002, "sst": 19.4581, "n": 71}, {"year": 2003, "sst": 21.8089, "n": 175}, {"year": 2004, "sst": 21.1445, "n": 190}, {"year": 2005, "sst": 21.6434, "n": 187}, {"year": 2006, "sst": 21.5362, "n": 188}, {"year": 2007, "sst": 21.2595, "n": 179}, {"year": 2008, "sst": 21.2871, "n": 181}, {"year": 2009, "sst": 21.6098, "n": 171}, {"year": 2010, "sst": 21.1854, "n": 174}, {"year": 2011, "sst": 20.8443, "n": 165}, {"year": 2012, "sst": 21.1928, "n": 183}, {"year": 2013, "sst": 21.163, "n": 172}, {"year": 2014, "sst": 21.7671, "n": 185}, {"year": 2015, "sst": 22.0124, "n": 151}, {"year": 2016, "sst": 21.1166, "n": 175}, {"year": 2017, "sst": 21.9104, "n": 179}, {"year": 2018, "sst": 21.5628, "n": 172}, {"year": 2019, "sst": 22.0369, "n": 157}, {"year": 2020, "sst": 21.7224, "n": 189}, {"year": 2021, "sst": 22.7511, "n": 115}, {"year": 2022, "sst": 21.3875, "n": 159}, {"year": 2023, "sst": 22.3654, "n": 185}, {"year": 2024, "sst": 21.4925, "n": 165}, {"year": 2025, "sst": 21.6743, "n": 166}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 24.7057, "n": 312}, {"month": 2, "mes": "Fev", "sst": 24.9905, "n": 320}, {"month": 3, "mes": "Mar", "sst": 24.833, "n": 380}, {"month": 4, "mes": "Abr", "sst": 23.6371, "n": 366}, {"month": 5, "mes": "Mai", "sst": 21.538, "n": 363}, {"month": 6, "mes": "Jun", "sst": 19.3806, "n": 332}, {"month": 7, "mes": "Jul", "sst": 17.9241, "n": 393}, {"month": 8, "mes": "Ago", "sst": 18.0202, "n": 381}, {"month": 9, "mes": "Set", "sst": 18.6269, "n": 315}, {"month": 10, "mes": "Out", "sst": 20.2188, "n": 265}, {"month": 11, "mes": "Nov", "sst": 21.8, "n": 297}, {"month": 12, "mes": "Dez", "sst": 23.2093, "n": 310}]}, "Ilha do Coral": {"stats": {"lat": -27.942707, "lon": -48.53818, "total": 8437, "validos": 4032, "ausentes": 4405, "cobertura": 47.79, "media": 21.23, "min": 12.64, "max": 29.22, "tendencia": 0.421, "p": 0.02241, "r2": 0.2152}, "annual": [{"year": 2002, "sst": 19.2206, "n": 72}, {"year": 2003, "sst": 21.5805, "n": 181}, {"year": 2004, "sst": 20.9227, "n": 188}, {"year": 2005, "sst": 21.3115, "n": 183}, {"year": 2006, "sst": 21.173, "n": 186}, {"year": 2007, "sst": 20.9203, "n": 184}, {"year": 2008, "sst": 20.85, "n": 185}, {"year": 2009, "sst": 21.3152, "n": 170}, {"year": 2010, "sst": 21.1421, "n": 163}, {"year": 2011, "sst": 20.4183, "n": 161}, {"year": 2012, "sst": 20.8793, "n": 181}, {"year": 2013, "sst": 20.8315, "n": 173}, {"year": 2014, "sst": 21.2234, "n": 180}, {"year": 2015, "sst": 22.0801, "n": 140}, {"year": 2016, "sst": 20.819, "n": 176}, {"year": 2017, "sst": 21.5793, "n": 173}, {"year": 2018, "sst": 21.4785, "n": 175}, {"year": 2019, "sst": 21.8367, "n": 162}, {"year": 2020, "sst": 21.4061, "n": 198}, {"year": 2021, "sst": 22.5234, "n": 129}, {"year": 2022, "sst": 21.0434, "n": 170}, {"year": 2023, "sst": 22.1075, "n": 185}, {"year": 2024, "sst": 20.9548, "n": 161}, {"year": 2025, "sst": 21.1367, "n": 156}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 24.3469, "n": 323}, {"month": 2, "mes": "Fev", "sst": 24.5566, "n": 318}, {"month": 3, "mes": "Mar", "sst": 24.4413, "n": 373}, {"month": 4, "mes": "Abr", "sst": 23.4646, "n": 373}, {"month": 5, "mes": "Mai", "sst": 21.4256, "n": 355}, {"month": 6, "mes": "Jun", "sst": 19.2098, "n": 345}, {"month": 7, "mes": "Jul", "sst": 17.7618, "n": 376}, {"month": 8, "mes": "Ago", "sst": 17.7741, "n": 385}, {"month": 9, "mes": "Set", "sst": 18.3073, "n": 309}, {"month": 10, "mes": "Out", "sst": 19.787, "n": 260}, {"month": 11, "mes": "Nov", "sst": 21.2199, "n": 291}, {"month": 12, "mes": "Dez", "sst": 22.5993, "n": 324}]}, "Ilha do Xavier": {"stats": {"lat": -27.607156, "lon": -48.387684, "total": 8437, "validos": 4084, "ausentes": 4353, "cobertura": 48.41, "media": 21.7, "min": 12.75, "max": 28.87, "tendencia": 0.402, "p": 0.01708, "r2": 0.2323}, "annual": [{"year": 2002, "sst": 19.8344, "n": 73}, {"year": 2003, "sst": 21.872, "n": 174}, {"year": 2004, "sst": 21.3969, "n": 190}, {"year": 2005, "sst": 21.8324, "n": 188}, {"year": 2006, "sst": 21.7044, "n": 185}, {"year": 2007, "sst": 21.4677, "n": 180}, {"year": 2008, "sst": 21.4744, "n": 188}, {"year": 2009, "sst": 21.8467, "n": 165}, {"year": 2010, "sst": 21.3992, "n": 172}, {"year": 2011, "sst": 21.0784, "n": 173}, {"year": 2012, "sst": 21.3656, "n": 183}, {"year": 2013, "sst": 21.2361, "n": 174}, {"year": 2014, "sst": 21.974, "n": 184}, {"year": 2015, "sst": 22.1383, "n": 149}, {"year": 2016, "sst": 21.2018, "n": 180}, {"year": 2017, "sst": 22.1167, "n": 179}, {"year": 2018, "sst": 21.7511, "n": 183}, {"year": 2019, "sst": 22.2294, "n": 162}, {"year": 2020, "sst": 22.0243, "n": 198}, {"year": 2021, "sst": 23.025, "n": 117}, {"year": 2022, "sst": 21.5051, "n": 172}, {"year": 2023, "sst": 22.4534, "n": 179}, {"year": 2024, "sst": 21.6875, "n": 172}, {"year": 2025, "sst": 21.5153, "n": 164}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 25.0526, "n": 321}, {"month": 2, "mes": "Fev", "sst": 25.2378, "n": 332}, {"month": 3, "mes": "Mar", "sst": 24.8862, "n": 379}, {"month": 4, "mes": "Abr", "sst": 23.7536, "n": 373}, {"month": 5, "mes": "Mai", "sst": 21.5598, "n": 354}, {"month": 6, "mes": "Jun", "sst": 19.4341, "n": 332}, {"month": 7, "mes": "Jul", "sst": 17.9162, "n": 384}, {"month": 8, "mes": "Ago", "sst": 17.9903, "n": 378}, {"month": 9, "mes": "Set", "sst": 18.7007, "n": 316}, {"month": 10, "mes": "Out", "sst": 20.374, "n": 270}, {"month": 11, "mes": "Nov", "sst": 22.0313, "n": 312}, {"month": 12, "mes": "Dez", "sst": 23.5614, "n": 333}]}, "Ilha dos Moleques do Sul": {"stats": {"lat": -27.839051, "lon": -48.428131, "total": 8437, "validos": 4171, "ausentes": 4266, "cobertura": 49.44, "media": 21.47, "min": 12.4, "max": 29.46, "tendencia": 0.402, "p": 0.02326, "r2": 0.2128}, "annual": [{"year": 2002, "sst": 19.4754, "n": 76}, {"year": 2003, "sst": 21.6294, "n": 188}, {"year": 2004, "sst": 21.2989, "n": 191}, {"year": 2005, "sst": 21.6078, "n": 192}, {"year": 2006, "sst": 21.4755, "n": 191}, {"year": 2007, "sst": 21.0996, "n": 189}, {"year": 2008, "sst": 21.1624, "n": 193}, {"year": 2009, "sst": 21.5882, "n": 176}, {"year": 2010, "sst": 21.2201, "n": 176}, {"year": 2011, "sst": 20.9008, "n": 171}, {"year": 2012, "sst": 21.1478, "n": 189}, {"year": 2013, "sst": 21.0174, "n": 177}, {"year": 2014, "sst": 21.6125, "n": 178}, {"year": 2015, "sst": 22.1816, "n": 150}, {"year": 2016, "sst": 21.0475, "n": 183}, {"year": 2017, "sst": 21.8263, "n": 178}, {"year": 2018, "sst": 21.7301, "n": 179}, {"year": 2019, "sst": 22.1068, "n": 165}, {"year": 2020, "sst": 21.6699, "n": 206}, {"year": 2021, "sst": 22.7253, "n": 128}, {"year": 2022, "sst": 21.2228, "n": 174}, {"year": 2023, "sst": 22.2987, "n": 189}, {"year": 2024, "sst": 21.2695, "n": 170}, {"year": 2025, "sst": 21.2594, "n": 162}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 24.8052, "n": 329}, {"month": 2, "mes": "Fev", "sst": 24.9577, "n": 334}, {"month": 3, "mes": "Mar", "sst": 24.6722, "n": 392}, {"month": 4, "mes": "Abr", "sst": 23.6134, "n": 386}, {"month": 5, "mes": "Mai", "sst": 21.4715, "n": 360}, {"month": 6, "mes": "Jun", "sst": 19.291, "n": 351}, {"month": 7, "mes": "Jul", "sst": 17.7469, "n": 389}, {"month": 8, "mes": "Ago", "sst": 17.8004, "n": 392}, {"month": 9, "mes": "Set", "sst": 18.4041, "n": 320}, {"month": 10, "mes": "Out", "sst": 20.112, "n": 276}, {"month": 11, "mes": "Nov", "sst": 21.7106, "n": 312}, {"month": 12, "mes": "Dez", "sst": 23.2473, "n": 330}]}, "Reserva Biológica do Arvoredo": {"stats": {"lat": -27.271903, "lon": -48.37459, "total": 8437, "validos": 4134, "ausentes": 4303, "cobertura": 49.0, "media": 22.39, "min": 13.34, "max": 30.48, "tendencia": 0.434, "p": 0.01681, "r2": 0.2333}, "annual": [{"year": 2002, "sst": 20.2657, "n": 67}, {"year": 2003, "sst": 22.5276, "n": 175}, {"year": 2004, "sst": 22.0518, "n": 189}, {"year": 2005, "sst": 22.6923, "n": 182}, {"year": 2006, "sst": 22.4458, "n": 193}, {"year": 2007, "sst": 22.1097, "n": 185}, {"year": 2008, "sst": 22.0726, "n": 183}, {"year": 2009, "sst": 22.4631, "n": 175}, {"year": 2010, "sst": 21.8136, "n": 169}, {"year": 2011, "sst": 21.6043, "n": 170}, {"year": 2012, "sst": 22.3409, "n": 197}, {"year": 2013, "sst": 21.7697, "n": 175}, {"year": 2014, "sst": 22.6768, "n": 189}, {"year": 2015, "sst": 22.9353, "n": 150}, {"year": 2016, "sst": 22.1228, "n": 171}, {"year": 2017, "sst": 22.8812, "n": 183}, {"year": 2018, "sst": 22.491, "n": 174}, {"year": 2019, "sst": 22.9844, "n": 166}, {"year": 2020, "sst": 22.6583, "n": 196}, {"year": 2021, "sst": 23.4561, "n": 123}, {"year": 2022, "sst": 22.1495, "n": 174}, {"year": 2023, "sst": 23.2209, "n": 194}, {"year": 2024, "sst": 22.4471, "n": 178}, {"year": 2025, "sst": 22.1461, "n": 176}], "seasonal": [{"month": 1, "mes": "Jan", "sst": 26.2264, "n": 340}, {"month": 2, "mes": "Fev", "sst": 26.4116, "n": 349}, {"month": 3, "mes": "Mar", "sst": 25.7956, "n": 383}, {"month": 4, "mes": "Abr", "sst": 24.2565, "n": 375}, {"month": 5, "mes": "Mai", "sst": 21.9753, "n": 363}, {"month": 6, "mes": "Jun", "sst": 19.7839, "n": 351}, {"month": 7, "mes": "Jul", "sst": 18.2314, "n": 380}, {"month": 8, "mes": "Ago", "sst": 18.363, "n": 369}, {"month": 9, "mes": "Set", "sst": 19.1417, "n": 311}, {"month": 10, "mes": "Out", "sst": 20.8249, "n": 272}, {"month": 11, "mes": "Nov", "sst": 22.7233, "n": 311}, {"month": 12, "mes": "Dez", "sst": 24.6799, "n": 330}]}}};
+const fmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const state = {
+  theme: localStorage.getItem('sst-ilhas-simple-theme') || 'light',
+  currentIsland: DATA.meta.default,
+};
+let map;
+let heatLayer;
+const markers = new Map();
+
+function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function islandData() { return DATA.per_island[state.currentIsland]; }
+function signed(value) { return `${Number(value) >= 0 ? '+' : ''}${fmt.format(value)}`; }
+
+function updateMetrics() {
+  const stats = islandData().stats;
+  document.getElementById('metrics').innerHTML = [
+    ['SST média', `${fmt.format(stats.media)} °C`, `${state.currentIsland} no período ${DATA.meta.periodo}.`],
+    ['Faixa observada', `${fmt.format(stats.min)} a ${fmt.format(stats.max)} °C`, 'Mínimo e máximo dos registros válidos.'],
+    ['Cobertura válida', `${fmt.format(stats.cobertura)}%`, `${stats.validos.toLocaleString('pt-BR')} de ${stats.total.toLocaleString('pt-BR')} registros.`],
+    ['Tendência anual', `${signed(stats.tendencia)} °C/déc.`, `p = ${stats.p}; R² = ${stats.r2}.`],
+    ['Coordenadas', `${Math.abs(stats.lat).toFixed(3)}°S`, `${Math.abs(stats.lon).toFixed(3)}°O.`],
+  ].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`).join('');
+}
+
+function plotLayout(title, extra = {}) {
+  return {
+    title: { text: title, x: 0, font: { size: 22 } },
+    margin: { l: 68, r: 24, t: 70, b: 68 },
+    paper_bgcolor: cssVar('--panel'),
+    plot_bgcolor: cssVar('--panel'),
+    font: { family: 'Arial, sans-serif', color: cssVar('--ink') },
+    xaxis: { gridcolor: cssVar('--grid') },
+    yaxis: { gridcolor: cssVar('--grid') },
+    ...extra,
+  };
+}
+
+function drawAnnual() {
+  const rows = islandData().annual;
+  const years = rows.map(d => d.year);
+  const values = rows.map(d => d.sst);
+  const n = years.length;
+  const xMean = years.reduce((a,b) => a+b, 0) / n;
+  const yMean = values.reduce((a,b) => a+b, 0) / n;
+  const slope = years.reduce((acc, x, i) => acc + (x - xMean) * (values[i] - yMean), 0) / years.reduce((acc, x) => acc + (x - xMean) ** 2, 0);
+  const intercept = yMean - slope * xMean;
+  const trend = years.map(x => intercept + slope * x);
+  Plotly.react('annualChart', [
+    { type: 'scatter', mode: 'lines+markers', name: state.currentIsland, x: years, y: values, line: { color: '#2f8077', width: 4 }, marker: { size: 9, color: '#e59b21' }, hovertemplate: '<b>%{x}</b><br>SST: %{y:.2f} °C<extra></extra>' },
+    { type: 'scatter', mode: 'lines', name: 'Tendência', x: years, y: trend, line: { color: '#c92832', width: 3, dash: 'dash' }, hovertemplate: '<b>%{x}</b><br>Tendência: %{y:.2f} °C<extra></extra>' },
+  ], plotLayout(`SST média anual - ${state.currentIsland}`, { yaxis: { title: 'SST (°C)', gridcolor: cssVar('--grid') }, xaxis: { title: 'Ano', gridcolor: cssVar('--grid') }, legend: { orientation: 'h', y: -0.18 } }), { responsive: true, displaylogo: false });
+}
+
+function drawSeasonal() {
+  const rows = islandData().seasonal;
+  Plotly.react('seasonalChart', [{
+    type: 'bar',
+    x: rows.map(d => d.mes),
+    y: rows.map(d => d.sst),
+    marker: { color: rows.map(d => d.sst), colorscale: [[0, '#1f5fbf'], [.45, '#00856f'], [.75, '#e59b21'], [1, '#c92832']], line: { color: '#fff', width: 1 } },
+    customdata: rows.map(d => d.n),
+    hovertemplate: '<b>%{x}</b><br>SST: %{y:.2f} °C<br>Observações: %{customdata}<extra></extra>',
+  }], plotLayout(`Climatologia mensal - ${state.currentIsland}`, { yaxis: { title: 'SST (°C)', gridcolor: cssVar('--grid') }, xaxis: { title: 'Mês', gridcolor: cssVar('--grid') } }), { responsive: true, displaylogo: false });
+}
+
+function heatPoints() {
+  const values = DATA.summary.map(d => d.media);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return DATA.summary.map(d => [d.lat, d.lon, (d.media - min) / (max - min || 1) + 0.2]);
+}
+
+function initMap() {
+  map = L.map('map', { minZoom: 8, maxZoom: 13 }).setView([-27.61, -48.45], 9);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  heatLayer = L.heatLayer(heatPoints(), {
+    radius: 48,
+    blur: 34,
+    maxZoom: 12,
+    gradient: { 0.0: '#1f5fbf', 0.45: '#00856f', 0.75: '#e59b21', 1.0: '#c92832' },
+  }).addTo(map);
+  DATA.summary.forEach(item => {
+    const marker = L.circleMarker([item.lat, item.lon], {
+      radius: item.local === state.currentIsland ? 12 : 8,
+      color: item.local === state.currentIsland ? '#000000' : '#10231f',
+      weight: item.local === state.currentIsland ? 4 : 2,
+      fillColor: '#ffffff',
+      fillOpacity: .92,
+    }).bindPopup(`<b>${item.local}</b><br>SST média: ${fmt.format(item.media)} °C<br>Cobertura: ${fmt.format(item.cobertura)}%`).addTo(map);
+    marker.on('click', () => {
+      state.currentIsland = item.local;
+      document.getElementById('island-select').value = item.local;
+      render();
+    });
+    markers.set(item.local, marker);
+  });
+}
+
+function updateMapSelection() {
+  const item = DATA.summary.find(d => d.local === state.currentIsland);
+  markers.forEach((marker, local) => {
+    const active = local === state.currentIsland;
+    marker.setStyle({ radius: active ? 12 : 8, color: active ? '#000000' : '#10231f', weight: active ? 4 : 2 });
+  });
+  if (map && item) map.setView([item.lat, item.lon], 10);
+}
+
+function applyTheme(theme) {
+  state.theme = theme;
+  document.body.dataset.theme = theme;
+  document.getElementById('theme-toggle').textContent = theme === 'dark' ? 'Modo claro' : 'Modo escuro';
+  localStorage.setItem('sst-ilhas-simple-theme', theme);
+  window.setTimeout(() => { drawAnnual(); drawSeasonal(); }, 60);
+}
+
+function render() {
+  updateMetrics();
+  drawAnnual();
+  drawSeasonal();
+  updateMapSelection();
+}
+
+document.getElementById('island-select').value = state.currentIsland;
+document.getElementById('island-select').addEventListener('change', event => {
+  state.currentIsland = event.target.value;
+  render();
+});
+document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+document.querySelectorAll('.tab-button').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.tab-button').forEach(item => {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === button.dataset.tab));
+    window.setTimeout(() => { if (map) map.invalidateSize(); Plotly.Plots.resize('annualChart'); Plotly.Plots.resize('seasonalChart'); }, 80);
+  });
+});
+
+initMap();
+applyTheme(state.theme);
+render();
+</script>
+</body>
+</html>

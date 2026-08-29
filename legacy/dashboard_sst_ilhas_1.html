@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard de Temperatura da Superfície do Mar (SST) - Ilhas Costeiras de SC</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root {
+  --bg: #f6f2ec;
+  --panel: #ffffff;
+  --ink: #10231f;
+  --muted: #56665f;
+  --grid: #ded8cf;
+  --border: #d8cec2;
+  --control: #fbf8f2;
+  --shadow: rgba(72, 58, 44, .10);
+  --teal: #2f8077;
+  --orange: #c87549;
+  --blue: #6f88b7;
+  --red: #d07a78;
+  --gold: #d8ae35;
+  --tab-ink: #253832;
+  --hero-bg: linear-gradient(135deg, #c8eee8 0%, #c7dcf5 55%, #e7d8f0 100%);
+  --metric-a: linear-gradient(135deg, #d8f3ef 0%, #edf8f6 100%);
+  --metric-b: linear-gradient(135deg, #d9e9fb 0%, #f0f6ff 100%);
+  --metric-c: linear-gradient(135deg, #d7f0fa 0%, #eefaff 100%);
+  --metric-d: linear-gradient(135deg, #dff3e3 0%, #f2fbf4 100%);
+  --metric-e: linear-gradient(135deg, #e7def7 0%, #f8f3ff 100%);
+}
+body[data-theme="dark"] {
+  --bg: #121817;
+  --panel: #1b2422;
+  --ink: #eef7f3;
+  --muted: #b6c6bf;
+  --grid: #34423d;
+  --border: #3d4d47;
+  --control: #22302c;
+  --shadow: rgba(0, 0, 0, .34);
+  --teal: #84d8cc;
+  --orange: #f0ae7e;
+  --blue: #a7bceb;
+  --red: #efa09d;
+  --gold: #efcf6a;
+  --tab-ink: #eef7f3;
+  --hero-bg: linear-gradient(135deg, #183a38 0%, #1b3552 58%, #2d2742 100%);
+  --metric-a: linear-gradient(135deg, #1d3d3a 0%, #1b2c2a 100%);
+  --metric-b: linear-gradient(135deg, #20344d 0%, #1b2530 100%);
+  --metric-c: linear-gradient(135deg, #1c3b48 0%, #1a2a31 100%);
+  --metric-d: linear-gradient(135deg, #213c2a 0%, #1b2a20 100%);
+  --metric-e: linear-gradient(135deg, #302a49 0%, #252033 100%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--ink); }
+main {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 34px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 22px;
+  background: var(--hero-bg);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 32px;
+  box-shadow: 0 10px 28px var(--shadow);
+}
+h1 { margin: 0; font-size: clamp(34px, 3.6vw, 56px); line-height: 1.05; letter-spacing: 0; }
+.lead { margin: 12px 0 0; color: var(--muted); font-size: 22px; line-height: 1.45; max-width: 1040px; }
+.header-actions { display: flex; align-items: end; gap: 16px; flex-shrink: 0; }
+button { font: inherit; }
+.theme-toggle, .island-select {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 15px 22px;
+  white-space: nowrap;
+  font-size: 19px;
+  text-decoration: none;
+  display: inline-block;
+}
+.island-select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  background-size: 18px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.metric {
+  padding: 22px;
+  min-height: 178px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px var(--shadow);
+}
+.metric-a { background: var(--metric-a); }
+.metric-b { background: var(--metric-b); }
+.metric-c { background: var(--metric-c); }
+.metric-d { background: var(--metric-d); }
+.metric-e { background: var(--metric-e); }
+.metric span { display: block; color: var(--muted); font-size: 17px; margin-bottom: 10px; }
+.metric strong { display: block; font-size: 34px; line-height: 1.08; }
+.metric small {
+  display: block;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.38;
+  margin-top: 12px;
+}
+.panel {
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px var(--shadow);
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 22px;
+  margin: 20px 24px 0;
+  padding: 18px;
+  background: rgba(242, 235, 140, .36);
+  border: 1px solid rgba(166, 153, 73, .18);
+  border-radius: 12px;
+}
+.panel-title { margin: 0; font-size: 36px; line-height: 1.12; letter-spacing: 0; }
+.panel-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+  font-size: 20px;
+}
+#map {
+  width: 100%;
+  min-height: 650px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.map-shell {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.north-arrow {
+  position: absolute;
+  left: 18px;
+  top: 92px;
+  z-index: 600;
+  width: 54px;
+  height: 68px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  color: #10231f;
+  background: rgba(255, 255, 255, .90);
+  border: 1px solid rgba(16, 35, 31, .16);
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .12);
+  font-weight: 800;
+}
+.north-arrow::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-bottom: 34px solid #10231f;
+}
+.map-export-btn {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  z-index: 600;
+  border: 1px solid rgba(16, 35, 31, .16);
+  background: rgba(255, 255, 255, .92);
+  color: #10231f;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 800;
+  padding: 10px 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .12);
+}
+.map-credit {
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.42;
+  padding: 10px 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .10);
+}
+.numeric-scale {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(16, 35, 31, .16);
+  border-radius: 8px;
+  color: #10231f;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 8px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+}
+.leaflet-bottom.leaflet-left {
+  bottom: 12px;
+}
+.map-shell.exporting .map-export-btn {
+  display: none;
+}
+.chart {
+  width: 100%;
+  min-height: 650px;
+}
+.chart.tall {
+  min-height: 650px;
+}
+.tabs {
+  display: grid;
+  gap: 12px;
+}
+.tab-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  padding: 8px 0 12px;
+}
+.tab-button {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  padding: 9px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--tab-ink);
+  line-height: 1.2;
+  text-align: center;
+  font-size: 15px;
+  box-shadow: 0 6px 16px var(--shadow);
+}
+.tab-button:nth-child(5n + 1) { background: var(--metric-a); }
+.tab-button:nth-child(5n + 2) { background: var(--metric-b); }
+.tab-button:nth-child(5n + 3) { background: var(--metric-c); }
+.tab-button:nth-child(5n + 4) { background: var(--metric-d); }
+.tab-button:nth-child(5n + 5) { background: var(--metric-e); }
+.tab-button.active {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+body[data-theme="dark"] .tab-button.active { color: #10231f; }
+.tab-panels {
+  display: block;
+}
+.tab-panel {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.tab-panel.active {
+  height: auto;
+  overflow: visible;
+  pointer-events: auto;
+  visibility: visible;
+}
+.plot-wrap {
+  margin: 20px 24px 24px;
+  padding: 18px;
+  background: rgba(242, 235, 140, .36);
+  border: 1px solid rgba(166, 153, 73, .18);
+  border-radius: 12px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.45;
+  color: #10231f;
+}
+.popup-title {
+  font-weight: 760;
+  margin-bottom: 4px;
+}
+body[data-theme="dark"] .leaflet-tile {
+  filter: brightness(.72) contrast(1.12) saturate(.82);
+}
+body[data-theme="dark"] .leaflet-control,
+body[data-theme="dark"] .leaflet-control-layers {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.footnote {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 20px 0 0;
+}
+.footer {
+  margin: 28px 0 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.info-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px var(--shadow);
+  padding: 22px;
+}
+.info-card:nth-child(5n + 1) { background: var(--metric-a); }
+.info-card:nth-child(5n + 2) { background: var(--metric-b); }
+.info-card:nth-child(5n + 3) { background: var(--metric-c); }
+.info-card:nth-child(5n + 4) { background: var(--metric-d); }
+.info-card:nth-child(5n + 5) { background: var(--metric-e); }
+.info-card h2,
+.info-card h3 {
+  margin: 0 0 12px;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+.info-card h2 { font-size: 28px; }
+.info-card h3 { font-size: 22px; }
+.info-card p,
+.info-card li {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.info-card p { margin: 0 0 12px; }
+.info-card ul { margin: 0; padding-left: 20px; }
+.method-card {
+  grid-column: 1 / -1;
+}
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.formula {
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.formula:nth-child(5n + 1) { background: var(--metric-a); }
+.formula:nth-child(5n + 2) { background: var(--metric-b); }
+.formula:nth-child(5n + 3) { background: var(--metric-c); }
+.formula:nth-child(5n + 4) { background: var(--metric-d); }
+.formula:nth-child(5n + 5) { background: var(--metric-e); }
+.formula strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.formula code {
+  color: var(--ink);
+  font-size: 15px;
+  white-space: normal;
+}
+@media (max-width: 980px) {
+  main { padding: 20px; }
+  header, .panel-head, .header-actions { flex-direction: column; align-items: stretch; }
+  .metrics, .info-grid, .formula-grid { grid-template-columns: 1fr; }
+  .tab-list { grid-template-columns: 1fr; }
+  .panel-head, .plot-wrap { margin: 18px; padding: 12px; }
+  #map, .chart, .chart.tall { min-height: 520px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Painel Dinâmico de SST (2002-2025)</h1>
+      <p class="lead">Distribuição e modelagem de habitat de macrófitas marinhas nas ilhas costeiras de Santa Catarina sob a perspectiva da crise climática.</p>
+    </div>
+    <div class="header-actions">
+      <select id="island-select" class="island-select" aria-label="Selecionar local de monitoramento">
+        <option value="Reserva Biológica do Arvoredo">Reserva Biológica do Arvoredo</option>
+        <option value="Ilha das Aranhas">Ilha das Aranhas</option>
+        <option value="Ilha do Xavier">Ilha do Xavier</option>
+        <option value="Ilha do Campeche">Ilha do Campeche</option>
+        <option value="Ilha dos Moleques do Sul">Ilha dos Moleques do Sul</option>
+        <option value="Ilha Três Irmãs (Irmã de Fora)">Ilha Três Irmãs (Irmã de Fora)</option>
+        <option value="Ilha do Coral">Ilha do Coral</option>
+      </select>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Alternar modo escuro">Modo escuro</button>
+    </div>
+  </header>
+
+  <section class="metrics" id="metrics"></section>
+
+  <section class="tabs" aria-label="Visualizações Ambientais">
+    <div class="tab-list" role="tablist">
+      <button class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="tab-introducao" data-tab="tab-introducao">Introdução</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-metodologia" data-tab="tab-metodologia">Metodologia</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-glossario" data-tab="tab-glossario">Glossário</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-webmap" data-tab="tab-webmap">Webmap das Ilhas</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-anual" data-tab="tab-anual">Análise Interanual (SST)</button>
+      <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-mensal" data-tab="tab-mensal">Variação Sazonal</button>
+    </div>
+
+    <div id="tab-introducao" class="tab-panel active" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Introdução</h2>
+            <p class="panel-note">Visão geral do estudo ecossistêmico e do cruzamento entre anomalias térmicas e diversidade bentônica nas Ilhas Costeiras de SC.</p>
+          </div>
+        </div>
+        <div class="plot-wrap">
+          <div class="info-grid">
+            <article class="info-card">
+              <h2>O que este produto mostra</h2>
+              <p>Este dashboard monitora as dinâmicas de Temperatura da Superfície do Mar (SST) entre os anos de 2002 e 2025 para as ilhas costeiras de Santa Catarina.</p>
+              <p>O foco central é prover suporte de dados oceanográficos para a modelagem de habitats de macrófitas marinhas costeiras e a identificação de refúgios climáticos.</p>
+            </article>
+            <article class="info-card">
+              <h3>Por que a SST importa?</h3>
+              <ul>
+                <li>A temperatura é o principal modulador da fisiologia algal;</li>
+                <li>Picos de aquecimento prolongado induzem o branqueamento e o recuo de algas calcárias estruturadoras;</li>
+                <li>Permite a avaliação de alterações de zonação e migração de espécies bentônicas e taxonomia associada;</li>
+                <li>Base fundamental no contexto da crise climática em costões rochosos.</li>
+              </ul>
+            </article>
+            <article class="info-card">
+              <h3>Como interpretar</h3>
+              <p>A aba de <strong>Análise Interanual</strong> mostra a anomalia progressiva e a média por ano. A aba de <strong>Variação Sazonal</strong> mostra o ciclo intrínseco natural do ecossistema, onde os picos de verão impõem maiores limiares de estresse hidrodinâmico e térmico à comunidade da franja sublitorânea.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-metodologia" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Metodologia Integrada</h2>
+            <p class="panel-note">Fluxo de aquisição de sensoriamento remoto, filtragem espacial e análise de banco de dados.</p>
+          </div>
+        </div>
+        <div class="plot-wrap">
+          <div class="info-grid">
+            <article class="info-card method-card">
+              <h2>Processamento Geofísico e Automático</h2>
+              <p>A base de dados foi adquirida a partir de sensores orbitais padronizados, com tratamento da cobertura de nuvens e ruídos costeiros. A análise das séries temporais contou com rotinas desenvolvidas em <strong>Python, GeoPandas e Pandas</strong>, integradas a bancos de dados espaciais, delimitando-se <i>buffers</i> de proteção e zonas de interesse adjacentes ao substrato consolidado das ilhas, eliminando-se <i>pixels</i> inválidos (ex: -9999).</p>
+            </article>
+            <article class="info-card method-card">
+              <h2>Métricas Aplicadas</h2>
+              <div class="formula-grid">
+                <div class="formula">
+                  <strong>SST Média Anual</strong>
+                  <code>SST_ano = Σ(SST_diária) / nº de observações válidas no ano</code>
+                </div>
+                <div class="formula">
+                  <strong>Distribuição Sazonal</strong>
+                  <code>SST_mês = Σ(SST_diária no mês) / observações totais no mês</code>
+                </div>
+                <div class="formula">
+                  <strong>Cálculo de Anomalia</strong>
+                  <code>ΔT = SST_média_ano_x - Média_Climatológica_Global</code>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-glossario" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Glossário Ecológico e Físico</h2>
+            <p class="panel-note">Definições rápidas para a interpretação dos ecossistemas bentônicos avaliados.</p>
+          </div>
+        </div>
+        <div class="plot-wrap">
+          <div class="info-grid">
+            <article class="info-card">
+              <h3>Macrófitas Marinhas</h3>
+              <p>Grandes algas multicelulares e angiospermas marinhas que agem como engenheiras do ecossistema, base alimentar e abrigo em ambientes de costão rochoso.</p>
+            </article>
+            <article class="info-card">
+              <h3>SST (Sea Surface Temperature)</h3>
+              <p>Temperatura da Superfície do Mar, medida em graus Celsius (°C). Variável primária na identificação de frentes frias, massas de água costeiras e anomalias de aquecimento (ondas de calor marinho).</p>
+            </article>
+            <article class="info-card">
+              <h3>Refúgio Climático</h3>
+              <p>Áreas micro-habitacionais, como fendas de costões e zonas mais profundas e sombreadas, onde a variação térmica extrema é amortecida, provendo conservação da biodiversidade durante anomalias.</p>
+            </article>
+            <article class="info-card">
+              <h3>Costões Rochosos</h3>
+              <p>Substrato consolidado no encontro entre mar e terra firme. Caracteriza-se por forte gradiente vertical de estresse hídrico e térmico ao longo da zona entremarés.</p>
+            </article>
+            <article class="info-card">
+              <h3>Geoprocessamento</h3>
+              <p>Ferramental (QGIS, PostGIS, GDAL, Python) aplicado para a intersecção vetorial de limites de Ilhas (polígonos) com imagens matriciais (raster) de temperatura.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-webmap" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Webmap - Locais de Amostragem</h2>
+            <p class="panel-note">Distribuição espacial das ilhas costeiras monitoradas no litoral de SC.</p>
+          </div>
+        </div>
+        <div class="plot-wrap">
+          <div class="map-shell" id="dashboard-map-export">
+            <div id="map"></div>
+            <div class="north-arrow" aria-label="Norte">N</div>
+            <button class="map-export-btn" type="button" data-export-map="dashboard-map-export" data-export-name="ilhas_costeiras_sc">Baixar PNG</button>
+            <div class="map-credit">Autor: Ronan Caetano. Fonte: Bases IBGE e monitoramento orbital. CRS: SIRGAS 2000.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-anual" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">SST Média Anual (2002 a 2025)</h2>
+            <p class="panel-note">Análise interanual apontando oscilações e potenciais eventos de El Niño / La Niña que afetam a estrutura populacional das macrófitas.</p>
+          </div>
+        </div>
+        <div class="plot-wrap"><div id="areaChart" class="chart tall"></div></div>
+      </div>
+    </div>
+
+    <div id="tab-mensal" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Padrão Climatológico Sazonal (Mensal)</h2>
+            <p class="panel-note">Curva típica anual de aquecimento no verão (Janeiro-Fevereiro) e resfriamento no inverno (Julho-Agosto).</p>
+          </div>
+        </div>
+        <div class="plot-wrap"><div id="bairroChart" class="chart tall"></div></div>
+      </div>
+    </div>
+
+  </section>
+  <div class="footnote">Nota: Dados consolidados de 24 anos extraídos da base orbital. <i>Pixels</i> não válidos (-9999) foram rigorosamente filtrados pelo processo metodológico (buffer extraction)[cite: 3, 4].</div>
+  <footer class="footer">
+    <strong>Pesquisa e Processamento de Dados.</strong> Autor: Ronan Armando Caetano. Projeto vinculado ao Programa de Pós-graduação em Oceanografia (PPGOceano) e ao Laboratório de Ficologia (LAFIC) do Departamento de Botânica da Universidade Federal de Santa Catarina (UFSC). Metodologia: Integração de base orbital georreferenciada via scripts Python (Pandas/GeoPandas) e modelagem ecossistêmica de distribuição. Ferramentas analíticas e gráficas: Leaflet, Plotly, HTML5 e CSS dinâmico.
+  </footer>
+</main>
+
+<script>
+// Dados de SST extraídos diretamente do arquivo CSV para todas as estações (2002-2025)[cite: 3, 4]
+const dataSST = {
+  "Reserva Biológica do Arvoredo": {
+    lat: -27.271903, lon: -48.374590,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.27, 22.53, 22.05, 22.69, 22.45, 22.11, 22.07, 22.46, 21.81, 21.6, 22.34, 21.77, 22.68, 22.94, 22.12, 22.88, 22.49, 22.98, 22.66, 23.46, 22.15, 23.22, 22.45, 22.15],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [26.23, 26.41, 25.8, 24.26, 21.98, 19.78, 18.23, 18.36, 19.14, 20.82, 22.72, 24.68]
+  },
+  "Ilha das Aranhas": {
+    lat: -27.481945, lon: -48.360200,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.22, 22.14, 21.67, 22.25, 22.15, 21.78, 21.8, 22.07, 21.66, 21.35, 21.81, 21.38, 22.3, 22.59, 21.55, 22.46, 22.32, 22.63, 22.32, 23.32, 21.84, 22.87, 22.19, 21.75],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [25.7, 25.86, 25.27, 23.99, 21.75, 19.57, 18.07, 18.17, 18.95, 20.58, 22.42, 24.17]
+  },
+  "Ilha do Xavier": {
+    lat: -27.607156, lon: -48.387684,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.22, 22.13, 21.67, 22.25, 22.15, 21.78, 21.8, 22.07, 21.66, 21.35, 21.81, 21.38, 22.3, 22.59, 21.55, 22.46, 22.32, 22.63, 22.32, 23.32, 21.84, 22.87, 22.19, 21.75],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [25.7, 25.86, 25.27, 23.99, 21.75, 19.57, 18.07, 18.17, 18.95, 20.58, 22.42, 24.17]
+  },
+  "Ilha do Campeche": {
+    lat: -27.689537, lon: -48.464781,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.24, 22.14, 21.68, 22.25, 22.15, 21.78, 21.8, 22.07, 21.66, 21.35, 21.81, 21.38, 22.3, 22.59, 21.55, 22.46, 22.32, 22.63, 22.32, 23.32, 21.84, 22.87, 22.19, 21.75],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [25.7, 25.86, 25.27, 23.99, 21.75, 19.57, 18.07, 18.17, 18.95, 20.58, 22.42, 24.17]
+  },
+  "Ilha dos Moleques do Sul": {
+    lat: -27.839051, lon: -48.428131,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.22, 22.14, 21.67, 22.25, 22.15, 21.78, 21.8, 22.07, 21.66, 21.35, 21.81, 21.38, 22.3, 22.59, 21.55, 22.46, 22.32, 22.63, 22.32, 23.32, 21.84, 22.87, 22.19, 21.75],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [25.7, 25.86, 25.27, 23.99, 21.75, 19.57, 18.07, 18.17, 18.95, 20.58, 22.42, 24.17]
+  },
+  "Ilha Três Irmãs (Irmã de Fora)": {
+    lat: -27.846138, lon: -48.506116,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.22, 22.14, 21.67, 22.25, 22.15, 21.78, 21.8, 22.07, 21.66, 21.35, 21.81, 21.38, 22.3, 22.59, 21.55, 22.46, 22.32, 22.63, 22.32, 23.32, 21.84, 22.87, 22.19, 21.75],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [25.7, 25.86, 25.27, 23.99, 21.75, 19.57, 18.07, 18.17, 18.95, 20.58, 22.42, 24.17]
+  },
+  "Ilha do Coral": {
+    lat: -27.942707, lon: -48.538180,
+    anos: [2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    sst_anual: [20.22, 22.14, 21.67, 22.25, 22.15, 21.78, 21.8, 22.07, 21.66, 21.35, 21.81, 21.38, 22.3, 22.59, 21.55, 22.46, 22.32, 22.63, 22.32, 23.32, 21.84, 22.87, 22.19, 21.75],
+    meses: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+    sst_mensal: [25.7, 25.86, 25.27, 23.99, 21.75, 19.57, 18.07, 18.17, 18.95, 20.58, 22.42, 24.17]
+  }
+};
+
+const fmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const state = { 
+  theme: localStorage.getItem('sst-theme-floripa') || 'light',
+  currentIsland: 'Reserva Biológica do Arvoredo'
+};
+
+function updateDashboard() {
+  const currentData = dataSST[state.currentIsland];
+  const sstMediaHistorica = currentData.sst_anual.reduce((a,b)=>a+b, 0) / currentData.sst_anual.length;
+  const sstMaxMensal = Math.max(...currentData.sst_mensal);
+  const sstMinMensal = Math.min(...currentData.sst_mensal);
+  const sstMaxAnual = Math.max(...currentData.sst_anual);
+  const sstMinAnual = Math.min(...currentData.sst_anual);
+
+  document.getElementById('metrics').innerHTML = [
+    ['metric-a', 'Média Histórica (Anual)', `${fmt.format(sstMediaHistorica)} °C`, `SST Média ${state.currentIsland} (2002-2025).`],
+    ['metric-b', 'Pico de Verão (Fevereiro)', `${fmt.format(sstMaxMensal)} °C`, 'Impacto direto no branqueamento algal.'],
+    ['metric-c', 'Mínima de Inverno (Julho)', `${fmt.format(sstMinMensal)} °C`, 'Período de recuo e recuperação.'],
+    ['metric-d', 'Maior Anomalia Positiva', `${fmt.format(sstMaxAnual)} °C`, `Registrado no ano de ${currentData.anos[currentData.sst_anual.indexOf(sstMaxAnual)]}.`],
+    ['metric-e', 'Maior Anomalia Negativa', `${fmt.format(sstMinAnual)} °C`, `Registrado no ano de ${currentData.anos[currentData.sst_anual.indexOf(sstMinAnual)]}.`]
+  ].map(([klass, label, value, sub]) => `<div class="metric ${klass}"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`).join('');
+
+  // Gráfico de Evolução Anual
+  Plotly.react('areaChart', [{
+    type: 'scatter',
+    mode: 'lines+markers',
+    name: state.currentIsland,
+    x: currentData.anos,
+    y: currentData.sst_anual,
+    line: { color: '#2f7d68', width: 4 },
+    marker: { size: 10, color: '#e1bb37', line: { color: '#13211e', width: 1 } },
+    hovertemplate: 'Ano: %{x}<br>SST: %{y:.2f} °C<extra></extra>'
+  }], plotLayout({ yaxis: { title: 'SST Média (°C)', gridcolor: cssVar('--grid') }, xaxis: { title: 'Ano'} }), chartConfig('sst_anual_ilhas_sc'));
+
+  // Gráfico de Sazonalidade
+  Plotly.react('bairroChart', [{
+    type: 'bar',
+    x: currentData.meses,
+    y: currentData.sst_mensal,
+    marker: { color: currentData.sst_mensal.map((v) => v > 23 ? '#df8f99' : (v < 20 ? '#88c9df' : '#75b7a8')) },
+    hovertemplate: 'Mês: %{x}<br>SST: %{y:.2f} °C<extra></extra>'
+  }], plotLayout({ xaxis: { title: 'Meses do Ano', gridcolor: cssVar('--grid') }, yaxis: { title: 'SST Média (°C)'} }), chartConfig('sst_sazonal_ilhas_sc'));
+}
+
+function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function plotLayout(extra = {}) {
+  const dark = state.theme === 'dark';
+  return {
+    margin: { l: 74, r: 34, t: 36, b: 70 },
+    paper_bgcolor: cssVar('--panel'),
+    plot_bgcolor: cssVar('--panel'),
+    font: { family: 'Arial, sans-serif', color: cssVar('--ink') },
+    hoverlabel: { bgcolor: dark ? '#f7fbf9' : '#10231f', font: { color: dark ? '#10231f' : '#ffffff' } },
+    xaxis: { gridcolor: cssVar('--grid'), zerolinecolor: cssVar('--grid') },
+    yaxis: { gridcolor: cssVar('--grid'), zerolinecolor: cssVar('--grid') },
+    ...extra
+  };
+}
+function chartConfig(filename) {
+  return {
+    displayModeBar: true,
+    responsive: true,
+    displaylogo: false,
+    modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+    toImageButtonOptions: { format: 'png', filename, width: 1400, height: 900, scale: 2 }
+  };
+}
+
+function refreshPlotThemes() {
+  ['areaChart', 'bairroChart'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || !el.data) return;
+    Plotly.relayout(el, {
+      paper_bgcolor: cssVar('--panel'),
+      plot_bgcolor: cssVar('--panel'),
+      'font.color': cssVar('--ink'),
+      'xaxis.gridcolor': cssVar('--grid'),
+      'xaxis.zerolinecolor': cssVar('--grid'),
+      'yaxis.gridcolor': cssVar('--grid'),
+      'yaxis.zerolinecolor': cssVar('--grid')
+    });
+  });
+}
+
+function applyTheme(theme) {
+  state.theme = theme;
+  document.body.dataset.theme = theme;
+  document.getElementById('theme-toggle').textContent = theme === 'dark' ? 'Modo claro' : 'Modo escuro';
+  localStorage.setItem('sst-theme-floripa', theme);
+  window.setTimeout(refreshPlotThemes, 60);
+}
+
+applyTheme(state.theme);
+
+// Inicialização do Mapa Leaflet
+const map = L.map('map', {
+  zoomControl: true,
+  preferCanvas: true,
+  minZoom: 9,
+  maxZoom: 16
+}).setView([-27.42, -48.37], 10);
+
+const osmBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  crossOrigin: true,
+  attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+const googleSatelliteBase = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+  subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+  maxZoom: 20,
+  crossOrigin: true,
+  attribution: '&copy; Google'
+});
+
+L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
+// Marcadores para todas as Ilhas Costeiras do CSV
+Object.keys(dataSST).forEach(islandName => {
+  const info = dataSST[islandName];
+  const marker = L.circleMarker([info.lat, info.lon], { 
+    radius: islandName === state.currentIsland ? 12 : 9, 
+    color: '#e1bb37', 
+    fillColor: '#2f7d68', 
+    fillOpacity: 0.85 
+  }).bindPopup(`<b>${islandName}</b><br>Monitoramento SST (2002-2025)<br>Clique para selecionar`).addTo(map);
+  
+  marker.on('click', () => {
+    state.currentIsland = islandName;
+    document.getElementById('island-select').value = islandName;
+    updateDashboard();
+    map.setView([info.lat, info.lon], 12);
+  });
+});
+
+L.control.layers({
+  'OpenStreetMap': osmBase,
+  'Google Satélite': googleSatelliteBase
+}, {}, { collapsed: false, position: 'bottomright' }).addTo(map);
+
+document.getElementById('island-select').addEventListener('change', (e) => {
+  state.currentIsland = e.target.value;
+  updateDashboard();
+  const info = dataSST[state.currentIsland];
+  map.setView([info.lat, info.lon], 12);
+});
+
+// Inicializar painel
+updateDashboard();
+
+// Lógica de exportação PNG do mapa
+function exportMapPng(shellId, filename) {
+  const target = document.getElementById(shellId);
+  target.classList.add('exporting');
+  map.stop();
+  map.invalidateSize();
+  window.setTimeout(() => {
+    html2canvas(target, {
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: null,
+      scale: 2
+    }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = `${filename}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }).finally(() => target.classList.remove('exporting'));
+  }, 120);
+}
+
+document.querySelectorAll('[data-export-map]').forEach(button => {
+  button.addEventListener('click', () => exportMapPng(button.dataset.exportMap, button.dataset.exportName));
+});
+
+// Lógica das Abas
+document.querySelectorAll('.tab-button').forEach(button => {
+  button.addEventListener('click', () => {
+    const target = button.dataset.tab;
+    document.querySelectorAll('.tab-button').forEach(item => {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.id === target);
+    });
+    window.setTimeout(() => {
+      map.invalidateSize();
+      ['areaChart', 'bairroChart'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) Plotly.Plots.resize(el);
+      });
+    }, 80);
+  });
+});
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+});
+</script>
+</body>
+</html>
