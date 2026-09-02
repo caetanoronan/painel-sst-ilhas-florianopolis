@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -326,10 +326,12 @@
           <h1>SST das Ilhas de Florianópolis</h1>
           <p class="lead">Repositório interativo com dados, estatística reprodutível, dashboard completo e mapa de calor para 7 ilhas costeiras de Florianópolis.</p>
           <div class="hero-actions">
-            <a class="button primary" href="dashboard/painel_sst_florianopolis_plotly.html">Abrir dashboard completo</a>
-            <a class="button" href="dashboard_sst_ilhas_1.html">Abrir dashboard simples</a>
-            <a class="button" href="webmap/webmap_sst_florianopolis.html">Abrir mapa de calor</a>
-            <a class="button" href="dados/sst_pontos_ilhas_otimizado.csv" download>Baixar CSV</a>
+            <a class="button primary" href="dashboard/painel_sst_florianopolis_plotly.html">Abrir dashboard MODIS</a>
+            <a class="button primary" href="dashboard/painel_sst_florianopolis_noaa_oisst_plotly.html">Abrir dashboard NOAA/OISST</a>
+            <a class="button" href="webmap/webmap_sst_florianopolis.html">Abrir mapa MODIS</a>
+            <a class="button" href="webmap/webmap_sst_florianopolis_noaa_oisst.html">Abrir mapa NOAA/OISST</a>
+            <a class="button" href="dados/sst_pontos_ilhas_otimizado.csv" download>Baixar CSV MODIS</a>
+            <a class="button" href="sst_pontos_ilhas_noaa_oisst.csv" download>Baixar CSV NOAA/OISST</a>
             <a class="button" href="README.md">Ver metodologia</a>
             <a class="button" href="CHECKLIST.md">Ver checklist</a>
           </div>
@@ -341,7 +343,7 @@
 
     <section>
       <h2>Produtos do repositório</h2>
-      <p class="section-lead">A página reúne o painel analítico, o dashboard simples, o mapa de calor e os arquivos de dados para consulta, reprodução e publicação posterior no GitHub Pages.</p>
+      <p class="section-lead">A página reúne os painéis analíticos, mapas de calor e arquivos de dados para consulta, reprodução e publicação posterior no GitHub Pages.</p>
       <div class="product-grid">
         <article class="card">
           <h3>Dashboard completo</h3>
@@ -351,17 +353,17 @@
             <li>Média móvel de 12 meses.</li>
             <li>Regressão linear e tendência por década.</li>
           </ul>
-          <a class="button primary" href="dashboard/painel_sst_florianopolis_plotly.html">Entrar no dashboard</a>
+          <a class="button primary" href="dashboard/painel_sst_florianopolis_plotly.html">Entrar no dashboard MODIS</a>
         </article>
         <article class="card">
-          <h3>Dashboard simples</h3>
-          <p>Versão compacta para consulta rápida, com abas de introdução, metodologia, glossário, mapa de calor, SST anual e sazonalidade.</p>
+          <h3>Dashboard NOAA/OISST</h3>
+          <p>Clone do painel completo usando a nova base NOAA/OISST, mantendo as mesmas ilhas, abas, graficos e indicadores para comparacao direta.</p>
           <ul>
-            <li>Ideal para abrir rápido em aula, reunião ou revisão.</li>
-            <li>Usa os mesmos dados atualizados das 7 ilhas.</li>
-            <li>Inclui mapa de calor no padrão visual do webmap.</li>
+            <li>Serie diaria de 1981 a 2026.</li>
+            <li>115.038 registros validos.</li>
+            <li>Ideal para comparar com a base MODIS.</li>
           </ul>
-          <a class="button" href="dashboard_sst_ilhas_1.html">Abrir dashboard simples</a>
+          <a class="button primary" href="dashboard/painel_sst_florianopolis_noaa_oisst_plotly.html">Entrar no dashboard NOAA/OISST</a>
         </article>
         <article class="card">
           <h3>Mapa de calor</h3>
@@ -378,72 +380,76 @@
 
     <section>
       <h2>Resultados gerais</h2>
-      <p class="section-lead">A série apresenta cobertura válida moderada, sazonalidade bem marcada e tendência anual positiva no conjunto das ilhas.</p>
+      <p class="section-lead">O repositorio agora mantem duas bases de SST para comparacao metodologica: MODIS-Aqua, com maior resolucao espacial e cobertura valida moderada, e NOAA/OISST, com serie temporal mais longa e cobertura diaria praticamente completa.</p>
       <div class="info-grid">
-        <div class="stat"><span>Período efetivo</span><strong>2002-2025</strong></div>
+        <div class="stat"><span>Periodo MODIS</span><strong>2002-2025</strong></div>
+        <div class="stat"><span>Periodo NOAA/OISST</span><strong>1981-2026</strong></div>
         <div class="stat"><span>Ilhas analisadas</span><strong>7</strong></div>
-        <div class="stat"><span>Registros totais</span><strong>59.059</strong></div>
-        <div class="stat"><span>Valores válidos</span><strong>28.682</strong></div>
-        <div class="stat"><span>Cobertura válida</span><strong>48,56%</strong></div>
-        <div class="stat"><span>SST média geral</span><strong>21,67 °C</strong></div>
-        <div class="stat"><span>Tendência anual</span><strong>+0,43 °C/déc.</strong></div>
-        <div class="stat"><span>R² da tendência</span><strong>0,2445</strong></div>
+        <div class="stat"><span>Registros MODIS</span><strong>59.059</strong></div>
+        <div class="stat"><span>Registros NOAA/OISST</span><strong>115.038</strong></div>
+        <div class="stat"><span>Cobertura MODIS</span><strong>48,56%</strong></div>
+        <div class="stat"><span>Cobertura NOAA/OISST</span><strong>100,00%</strong></div>
+        <div class="stat"><span>SST media MODIS</span><strong>21,67 °C</strong></div>
+        <div class="stat"><span>SST media NOAA/OISST</span><strong>21,81 °C</strong></div>
+        <div class="stat"><span>Tendencia MODIS</span><strong>+0,43 °C/dec.</strong></div>
+        <div class="stat"><span>Tendencia NOAA/OISST</span><strong>+0,21 °C/dec.</strong></div>
+        <div class="stat"><span>Comparacao</span><strong>duas bases</strong></div>
       </div>
     </section>
 
     <section>
       <h2>Ilhas analisadas</h2>
-      <p class="section-lead">A Reserva Biológica do Arvoredo apresentou a maior SST média no conjunto analisado; Ilha do Coral apresentou a menor média.</p>
+      <p class="section-lead">As mesmas 7 ilhas foram mantidas nas duas bases. No MODIS, a Reserva Biologica do Arvoredo teve a maior media e a Ilha do Coral a menor. Na NOAA/OISST, Arvoredo tambem aparece no topo, mas algumas ilhas proximas compartilham valores identicos por cairem no mesmo pixel da grade.</p>
       <div class="locations-grid">
-        <div class="location-card"><strong>Reserva Biológica do Arvoredo</strong><span>22,39 °C média; 4.134 registros válidos</span></div>
-        <div class="location-card"><strong>Ilha das Aranhas</strong><span>22,05 °C média; 4.096 registros válidos</span></div>
-        <div class="location-card"><strong>Ilha do Xavier</strong><span>21,70 °C média; 4.084 registros válidos</span></div>
-        <div class="location-card"><strong>Ilha do Campeche</strong><span>21,53 °C média; 4.034 registros válidos</span></div>
-        <div class="location-card"><strong>Ilha dos Moleques do Sul</strong><span>21,47 °C média; 4.171 registros válidos</span></div>
-        <div class="location-card"><strong>Ilha Três Irmãs (Irmã de Fora)</strong><span>21,33 °C média; 4.131 registros válidos</span></div>
-        <div class="location-card"><strong>Ilha do Coral</strong><span>21,23 °C média; 4.032 registros válidos</span></div>
+        <div class="location-card"><strong>Reserva Biologica do Arvoredo</strong><span>MODIS: 22,39 °C; NOAA/OISST: 21,99 °C</span></div>
+        <div class="location-card"><strong>Ilha das Aranhas</strong><span>MODIS: 22,05 °C; NOAA/OISST: 21,90 °C</span></div>
+        <div class="location-card"><strong>Ilha do Xavier</strong><span>MODIS: 21,70 °C; NOAA/OISST: 21,82 °C</span></div>
+        <div class="location-card"><strong>Ilha do Campeche</strong><span>MODIS: 21,53 °C; NOAA/OISST: 21,82 °C</span></div>
+        <div class="location-card"><strong>Ilha dos Moleques do Sul</strong><span>MODIS: 21,47 °C; NOAA/OISST: 21,71 °C</span></div>
+        <div class="location-card"><strong>Ilha Tres Irmas (Irma de Fora)</strong><span>MODIS: 21,33 °C; NOAA/OISST: 21,71 °C</span></div>
+        <div class="location-card"><strong>Ilha do Coral</strong><span>MODIS: 21,23 °C; NOAA/OISST: 21,71 °C</span></div>
       </div>
     </section>
 
     <section>
-      <h2>Como a estatística foi executada</h2>
+      <h2>Como a estatistica foi executada</h2>
       <div class="steps">
         <article class="card">
-          <h3>1. Tratamento</h3>
-          <p>O CSV foi lido em Python, os nomes foram corrigidos e `sst = -9999` foi transformado em ausência de dado.</p>
+          <h3>1. Duas bases</h3>
+          <p>O painel MODIS usa a base otimizada em dados/sst_pontos_ilhas_otimizado.csv. O painel NOAA/OISST usa a nova base sst_pontos_ilhas_noaa_oisst.csv, mantendo a mesma estrutura estatistica para comparacao direta.</p>
         </article>
         <article class="card">
-          <h3>2. Agregação</h3>
-          <p>Foram calculadas médias mensais, médias anuais, climatologia mensal, mínimo, máximo e cobertura válida por ilha.</p>
+          <h3>2. Agregacao</h3>
+          <p>Foram calculadas medias mensais, medias anuais, climatologia mensal, minimo, maximo, cobertura valida e regressao linear por ilha em cada base.</p>
         </article>
         <article class="card">
-          <h3>3. Tendência</h3>
-          <p>A tendência foi estimada com regressão linear simples e convertida para °C por década, com p-valor e R².</p>
+          <h3>3. Tendencia e cautela</h3>
+          <p>As tendencias foram estimadas com regressao linear simples e convertidas para °C por decada. Na NOAA/OISST, a resolucao da grade pode fazer ilhas proximas compartilharem a mesma serie.</p>
         </article>
       </div>
     </section>
 
     <section>
-      <h2>Leitura oceanográfica inicial</h2>
-      <p class="section-lead">A média geral foi 21,67 °C. Fevereiro aparece como mês mais quente na climatologia, com 25,26 °C, enquanto julho aparece como mês mais frio, com 17,92 °C. A tendência anual geral foi positiva, estimada em +0,43 °C por década.</p>
+      <h2>Leitura oceanografica inicial</h2>
+      <p class="section-lead">As duas bases apontam sazonalidade bem marcada, com maximos no verao e minimos no inverno. O MODIS mostra media geral de 21,67 °C e tendencia anual de +0,43 °C por decada; a NOAA/OISST mostra media geral de 21,81 °C e tendencia anual de +0,21 °C por decada em uma serie mais longa, de 1981 a 2026.</p>
       <div class="product-grid">
         <article class="card">
-          <h3>Gradiente espacial</h3>
-          <p>Arvoredo e Aranhas aparecem no topo das médias térmicas, enquanto Ilha do Coral e Três Irmãs aparecem com médias menores no conjunto analisado.</p>
+          <h3>Convergencia entre bases</h3>
+          <p>Arvoredo e Aranhas permanecem entre os pontos mais quentes nas duas leituras, enquanto as ilhas ao sul aparecem com medias ligeiramente menores ou agrupadas na grade NOAA/OISST.</p>
         </article>
         <article class="card">
-          <h3>Cuidados de interpretação</h3>
-          <p>A série possui lacunas relevantes por cobertura de pixels, nuvens e disponibilidade do produto. Por isso, tendências devem ser lidas junto com cobertura, sazonalidade e contexto oceanográfico local.</p>
+          <h3>Cuidados de interpretacao</h3>
+          <p>O MODIS e mais sensivel a lacunas por cobertura e mascara de pixels. A NOAA/OISST melhora a continuidade temporal, mas reduz a independencia espacial entre ilhas proximas por usar grade interpolada.</p>
         </article>
       </div>
     </section>
 
     <footer class="footer">
-      <p><strong>Autoria:</strong> Caetano Ronan - UFSC, Pós-Graduação em Oceanografia.</p>
-      <p><strong>Produto:</strong> repositório local com dados e produtos interativos de SST para ilhas costeiras de Florianópolis.</p>
-      <p><strong>Dados e ferramentas:</strong> Google Earth Engine; NASA OceanColor / MODIS-Aqua L3SMI, banda SST; Python, pandas, NumPy, SciPy e Plotly.</p>
-      <p><strong>Arquivos principais:</strong> <a href="dados/sst_pontos_ilhas_otimizado.csv">CSV</a>; <a href="scripts/gerar_dashboard_sst_ilhas_florianopolis_plotly.py">script Python</a>; <a href="README.md">README metodológico</a>.</p>
-      <p><strong>Referência de apoio:</strong> Chin, T. M., Vazquez-Cuervo, J., & Armstrong, E. M. (2017). <em>A multi-scale high-resolution analysis of global sea surface temperature</em>. <a href="https://doi.org/10.1016/j.rse.2017.07.029">https://doi.org/10.1016/j.rse.2017.07.029</a>.</p>
+      <p><strong>Autoria:</strong> Caetano Ronan - UFSC, Pos-Graduacao em Oceanografia.</p>
+      <p><strong>Produto:</strong> repositorio local com dados e produtos interativos de SST para ilhas costeiras de Florianopolis, incluindo comparacao entre bases MODIS-Aqua e NOAA/OISST.</p>
+      <p><strong>Dados e ferramentas:</strong> Google Earth Engine; NASA OceanColor / MODIS-Aqua L3SMI, banda SST; NOAA Optimum Interpolation Sea Surface Temperature (OISST); Python, pandas, NumPy, SciPy e Plotly.</p>
+      <p><strong>Arquivos principais:</strong> <a href="dados/sst_pontos_ilhas_otimizado.csv">CSV MODIS</a>; <a href="sst_pontos_ilhas_noaa_oisst.csv">CSV NOAA/OISST</a>; <a href="scripts/gerar_dashboard_sst_ilhas_florianopolis_plotly.py">script MODIS</a>; <a href="scripts/gerar_dashboard_sst_ilhas_noaa_oisst_plotly.py">script NOAA/OISST</a>; <a href="README.md">README metodologico</a>.</p>
+      <p><strong>Referencias de apoio:</strong> documentacao do Google Earth Engine; documentacao NASA OceanColor / MODIS-Aqua L3SMI; documentacao NOAA/OISST; Chin, T. M., Vazquez-Cuervo, J., & Armstrong, E. M. (2017). <em>A multi-scale high-resolution analysis of global sea surface temperature</em>. <a href="https://doi.org/10.1016/j.rse.2017.07.029">https://doi.org/10.1016/j.rse.2017.07.029</a>.</p>
     </footer>
   </main>
   <script>
